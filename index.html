@@ -81,6 +81,9 @@
   .piano .aceso { background: var(--ciano); color: #021; box-shadow: 0 0 24px var(--ciano); }
   .leitura { min-width: min(520px, 80vw); text-align: center; font: 600 46px var(--fonte); letter-spacing: 0.04em; padding: 40px 10px; }
   .leitura b { color: #ffcf5a; }
+  .ajuda { list-style: none; margin: 0; padding: 0 4px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: 28px; align-content: start; max-height: min(62vh, 640px); overflow-y: auto; width: min(860px, calc(100vw - 64px)); font-size: 14px; line-height: 1.35; }
+  .ajuda li { padding: 4px 0 4px 14px; position: relative; border-bottom: 1px solid var(--ciano-linha); color: #cfefff; }
+  .ajuda li::before { content: "›"; position: absolute; left: 0; color: var(--ciano); }
   .qr { width: 300px; height: 300px; image-rendering: pixelated; border: 1px solid var(--ciano); }
   .espelho video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); filter: grayscale(1) sepia(1) hue-rotate(150deg) saturate(3.5) brightness(1.05) contrast(1.25); opacity: 0.9; }
   .espelho-linhas { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 3px); pointer-events: none; animation: varrer 6s linear infinite; }
@@ -5879,7 +5882,7 @@ const FUNCOES = [
   "› Calculadora: quanto é 15 vezes 32", "› Tempo: como está o tempo em Curitiba",
   "› Moedas: quanto está o dólar", "› Wikipedia: quem foi… / o que é…",
   "› Sites: abre o YouTube, TikTok, Instagram…", "› Música: toca (artista)",
-  "› Hologramas: 64 formas, desfile de hologramas", "› Fica mudo / volta a falar",
+  "› Hologramas: 228 formas, desfile de hologramas", "› Fica mudo / volta a falar",
   "› Desligar / duas palmas para ligar · trava o jarvis",
   "› Traduzir: traduz bom dia para inglês", "› Sorteios: joga um dado, cara ou coroa",
   "› Datas: quantos dias faltam para o Natal", "› Unidades: quanto é 10 km em milhas",
@@ -8426,8 +8429,13 @@ function comandoExtra(t, n) {
   if (mais) return mais;
 
   if (/^(?:o que (?:voce|vc) (?:sabe|consegue) fazer|ajuda|quais (?:sao )?(?:as )?(?:suas )?(?:funcoes|comandos)|me ajuda com os comandos)/.test(n)) {
-    mostrarHologramaDeTexto("FUNÇÕES", FUNCOES);
-    return "Projetei tudo o que sei fazer, Pedro. É só pedir.";
+    const j = abrirJanela("ajuda", "O QUE O JARVIS FAZ · " + FUNCOES.length + " GRUPOS");
+    const lista = document.createElement("ul");
+    lista.className = "ajuda";
+    FUNCOES.forEach((f) => { const li = document.createElement("li"); li.textContent = f.replace(/^›\s*/, ""); lista.appendChild(li); });
+    j.corpo.appendChild(lista);
+    rodape("Role para ver tudo · Esc fecha · é só falar qualquer um desses pedidos");
+    return "Abri a lista com tudo o que sei fazer, Pedro. É só pedir.";
   }
 
   // mudo por voz
