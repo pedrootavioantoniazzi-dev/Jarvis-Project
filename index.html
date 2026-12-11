@@ -56,6 +56,32 @@
   /* Espelho holográfico: a câmera com cara de holograma */
   .espelho { position: fixed; right: 24px; bottom: 110px; z-index: 30; width: min(340px, 45vw); aspect-ratio: 4 / 3; border: 1px solid var(--ciano); box-shadow: 0 0 24px var(--ciano-fraco); overflow: hidden; background: #000; }
   .espelho[hidden] { display: none; }
+  .janela { position: fixed; left: 50%; top: 48%; transform: translate(-50%, -50%); z-index: 36; max-width: calc(100vw - 32px); max-height: calc(100vh - 140px); overflow: auto; background: rgba(2, 10, 18, 0.94); border: 1px solid var(--ciano); box-shadow: 0 0 34px var(--ciano-fraco); color: var(--ciano); font-family: var(--fonte); }
+  .janela-barra { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--ciano-linha); font-size: 11px; letter-spacing: 0.3em; }
+  .janela-barra button { width: 28px; height: 28px; border: 1px solid var(--ciano-linha); background: transparent; color: var(--ciano); cursor: pointer; }
+  .janela-corpo { padding: 14px; display: grid; place-items: center; gap: 12px; }
+  .janela-corpo canvas { display: block; max-width: 100%; height: auto; touch-action: none; }
+  .janela-rodape { padding: 0 14px 12px; font-size: 13px; letter-spacing: 0.06em; text-align: center; opacity: 0.85; max-width: 560px; margin: 0 auto; }
+  .janela button:focus-visible { outline: 2px solid var(--ciano); outline-offset: 2px; }
+  .grade3 { display: grid; grid-template-columns: repeat(3, minmax(64px, 96px)); gap: 6px; }
+  .grade3 button { aspect-ratio: 1; font: 700 44px var(--fonte); background: rgba(4, 18, 31, 0.8); border: 1px solid var(--ciano-linha); color: var(--ciano); cursor: pointer; text-shadow: 0 0 12px var(--ciano-fraco); }
+  .grade3 button small { font-size: 12px; opacity: 0.35; }
+  .grade3 button:hover:not(:disabled) { border-color: var(--ciano); }
+  .grade3 button:disabled { cursor: default; }
+  .genius { display: grid; grid-template-columns: repeat(2, minmax(100px, 150px)); gap: 10px; }
+  .genius button { aspect-ratio: 1; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); font: 700 22px var(--fonte); cursor: pointer; transition: background 0.08s, box-shadow 0.08s; }
+  .genius button.aceso { background: var(--c); color: #021; box-shadow: 0 0 40px var(--c); }
+  .janela-ferramentas { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .janela-ferramentas button { width: 30px; height: 30px; border: 1px solid var(--ciano-linha); cursor: pointer; }
+  .janela-ferramentas button.txt, .janela-grande { width: auto; padding: 0 12px; background: rgba(4, 18, 31, 0.8); color: var(--ciano); font: 600 11px var(--fonte); letter-spacing: 0.16em; }
+  .janela-grande { height: 54px; padding: 0 28px; font-size: 15px; border: 1px solid var(--ciano); cursor: pointer; }
+  .piano { position: relative; display: flex; height: 190px; }
+  .piano .branca { width: 52px; height: 100%; border: 1px solid var(--ciano-linha); background: rgba(95, 212, 255, 0.07); color: var(--ciano); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; cursor: pointer; font: 600 12px var(--fonte); }
+  .piano .preta { width: 34px; height: 60%; margin: 0 -17px; z-index: 1; border: 1px solid var(--ciano); background: #020a12; color: var(--ciano); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; cursor: pointer; font: 600 10px var(--fonte); }
+  .piano .aceso { background: var(--ciano); color: #021; box-shadow: 0 0 24px var(--ciano); }
+  .leitura { min-width: min(520px, 80vw); text-align: center; font: 600 46px var(--fonte); letter-spacing: 0.04em; padding: 40px 10px; }
+  .leitura b { color: #ffcf5a; }
+  .qr { width: 300px; height: 300px; image-rendering: pixelated; border: 1px solid var(--ciano); }
   .espelho video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); filter: grayscale(1) sepia(1) hue-rotate(150deg) saturate(3.5) brightness(1.05) contrast(1.25); opacity: 0.9; }
   .espelho-linhas { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 3px); pointer-events: none; animation: varrer 6s linear infinite; }
   @keyframes varrer { from { background-position: 0 0; } to { background-position: 0 300px; } }
@@ -5877,6 +5903,14 @@ const FUNCOES = [
   "› Jogo: vamos jogar adivinhação", "› Que horas são em Tóquio",
   "› Previsão da semana · que horas o sol se põe", "› IMC · divide 150 por 4",
   "› Muda a cor para verde/roxo/dourado…", "› Tela cheia · piada rápida",
+  "› Jogos: jogo da velha · forca · cobrinha · sequência de cores",
+  "› Abre o quadro (desenhar) · abre o piano · toca parabéns no piano",
+  "› Visualizador de som · gera um QR code de… · grava a minha tela",
+  "› Lê / traduz o que eu copiei · leitura rápida",
+  "› Fase da lua · onde está a estação espacial · terremotos",
+  "› Aconteceu neste dia · qualidade do ar · testa minha internet",
+  "› Frase motivacional · me dá um conselho · decide pra mim: A ou B",
+  "› Rola 2d6 · tabuada do 7 · soletra paralelepípedo",
 ];
 
 // ---------- mais funções: tradução, sorteios, datas, unidades, notas, foco, senha, bateria ----------
@@ -7129,10 +7163,862 @@ function comandoSequencias(t, n) {
   return "";
 }
 
+// ---------- lote 7: janela de apps (jogos e ferramentas) e dados ao vivo ----------
+
+// Uma janela flutuante por vez. Esc ou o ✕ fecham; enquanto aberta, ela pode
+// pegar as teclas que usa (setas, letras) antes do atalho de falar.
+let janela = null;
+function abrirJanela(tipo, titulo) {
+  fecharJanela();
+  const el = document.createElement("div");
+  el.className = "janela";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-label", titulo);
+  el.innerHTML = `<div class="janela-barra"><span>${escapar(titulo)}</span><button type="button" aria-label="Fechar">✕</button></div><div class="janela-corpo"></div><div class="janela-rodape"></div>`;
+  document.body.appendChild(el);
+  el.querySelector(".janela-barra button").addEventListener("click", () => fecharJanela());
+  janela = { tipo, el, corpo: el.querySelector(".janela-corpo"), rodape: el.querySelector(".janela-rodape"), aoFechar: [], teclas: null };
+  return janela;
+}
+function fecharJanela() {
+  if (!janela) return false;
+  const j = janela;
+  janela = null;
+  j.aoFechar.forEach((f) => { try { f(); } catch (e) { /* já fechado */ } });
+  j.el.remove();
+  return true;
+}
+function responderAoLado(txt) {
+  if (!txt) return;
+  legenda("", txt);
+  if (mudo) return;
+  if (abortador) abortador.abort();
+  abortador = new AbortController();
+  falar(txt, abortador.signal).catch(() => {});
+}
+const fonteJanela = (tam, peso = 600) => `${peso} ${tam}px ${getComputedStyle(document.body).fontFamily}`;
+function corDaJanela() { return janela ? getComputedStyle(janela.el).color : "#5fd4ff"; }
+function rodape(txt) { if (janela) janela.rodape.textContent = txt; }
+addEventListener("keydown", (e) => {
+  if (!janela || travado) return;
+  const campo = document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+  if (e.key === "Escape") { fecharJanela(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (!campo && janela.teclas && janela.teclas(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+function tom(freq, dur = 0.25, tipo = "sine", vol = 0.25) {
+  try {
+    criarAudio();
+    const t0 = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = tipo;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+  } catch (e) { /* sem som */ }
+}
+function canvasNaJanela(l, a) {
+  const c = document.createElement("canvas");
+  const d = Math.min(devicePixelRatio || 1, 2);
+  c.width = l * d; c.height = a * d;
+  c.style.width = l + "px"; c.style.aspectRatio = l + " / " + a;
+  janela.corpo.appendChild(c);
+  const x = c.getContext("2d");
+  x.scale(d, d);
+  return [c, x];
+}
+const NUM_FALADO = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9 };
+
+// --- jogo da velha (Pedro é X, o Jarvis é O) ---
+let velha = null;
+const LINHAS_VELHA = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+function vencedorVelha(t) {
+  for (const [a, b, c] of LINHAS_VELHA) if (t[a] && t[a] === t[b] && t[a] === t[c]) return t[a];
+  return t.every(Boolean) ? "empate" : null;
+}
+function minimaxVelha(t, vez) {
+  const v = vencedorVelha(t);
+  if (v === "O") return { p: 1 };
+  if (v === "X") return { p: -1 };
+  if (v === "empate") return { p: 0 };
+  let melhor = { p: vez === "O" ? -2 : 2, i: -1 };
+  t.forEach((c, i) => {
+    if (c) return;
+    t[i] = vez;
+    const r = minimaxVelha(t, vez === "O" ? "X" : "O");
+    t[i] = "";
+    if ((vez === "O" && r.p > melhor.p) || (vez === "X" && r.p < melhor.p)) melhor = { p: r.p, i };
+  });
+  return melhor;
+}
+function abrirVelha() {
+  const j = abrirJanela("velha", "JOGO DA VELHA");
+  velha = { t: Array(9).fill(""), fim: false };
+  const g = document.createElement("div");
+  g.className = "grade3";
+  for (let i = 0; i < 9; i++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.casa = i;
+    b.setAttribute("aria-label", "Casa " + (i + 1));
+    b.innerHTML = `<small>${i + 1}</small>`;
+    b.addEventListener("click", () => { const r = jogarVelha(i); if (r) responderAoLado(r); });
+    g.appendChild(b);
+  }
+  j.corpo.appendChild(g);
+  j.teclas = (e) => { if (/^[1-9]$/.test(e.key)) { const r = jogarVelha(Number(e.key) - 1); if (r) responderAoLado(r); return true; } return false; };
+  j.aoFechar.push(() => { velha = null; });
+  rodape("Você é X. Clique, aperte 1 a 9 ou diga \"casa 5\".");
+  mostrarHolograma("alvo");
+  return "Jogo da velha aberto. Você é o X e começa, Pedro. As casas vão de 1 a 9, da esquerda para a direita, de cima para baixo.";
+}
+function desenharVelha() {
+  if (!janela || janela.tipo !== "velha") return;
+  janela.corpo.querySelectorAll("button").forEach((b, i) => {
+    b.innerHTML = velha.t[i] ? velha.t[i] : `<small>${i + 1}</small>`;
+    b.disabled = !!velha.t[i] || velha.fim;
+  });
+}
+function jogarVelha(i) {
+  if (!velha) return "";
+  if (velha.fim) { abrirVelha(); return "Nova partida. Você começa."; }
+  if (!(i >= 0 && i <= 8)) return "Escolha uma casa de 1 a 9, Pedro.";
+  if (velha.t[i]) return "Essa casa já está ocupada, Pedro.";
+  velha.t[i] = "X";
+  tom(660, 0.12);
+  let v = vencedorVelha(velha.t);
+  if (!v) {
+    const livres = velha.t.map((c, k) => (c ? -1 : k)).filter((k) => k >= 0);
+    const k = Math.random() < 0.2 ? livres[Math.floor(Math.random() * livres.length)] : minimaxVelha(velha.t.slice(), "O").i;
+    velha.t[k] = "O";
+    setTimeout(() => tom(440, 0.12), 150);
+    v = vencedorVelha(velha.t);
+    desenharVelha();
+    if (!v) { rodape("Joguei na casa " + (k + 1) + ". Sua vez."); return "Joguei na " + (k + 1) + "."; }
+  }
+  velha.fim = true;
+  desenharVelha();
+  const msg = v === "X" ? "Você ganhou, Pedro! Muito bem." : v === "O" ? "Ganhei desta vez, Pedro." : "Deu velha. Empate.";
+  rodape(msg + " Clique em qualquer casa ou diga \"de novo\" para jogar outra.");
+  janela.corpo.querySelectorAll("button").forEach((b) => { b.disabled = false; });
+  if (v === "X") mostrarHolograma("trofeu");
+  return msg;
+}
+
+// --- forca ---
+const PALAVRAS_FORCA = [
+  ["ABACAXI", "fruta"], ["MORANGO", "fruta"], ["MELANCIA", "fruta"], ["JABUTICABA", "fruta"], ["GOIABA", "fruta"],
+  ["GIRAFA", "animal"], ["ELEFANTE", "animal"], ["TARTARUGA", "animal"], ["BORBOLETA", "animal"], ["CAPIVARA", "animal"], ["TUCANO", "animal"], ["GOLFINHO", "animal"],
+  ["CURITIBA", "cidade"], ["SALVADOR", "cidade"], ["FLORIANOPOLIS", "cidade"], ["MANAUS", "cidade"], ["RECIFE", "cidade"],
+  ["GUITARRA", "instrumento"], ["VIOLINO", "instrumento"], ["SAXOFONE", "instrumento"], ["BATERIA", "instrumento"], ["SANFONA", "instrumento"],
+  ["TECLADO", "computador"], ["PROCESSADOR", "computador"], ["MONITOR", "computador"], ["ALGORITMO", "computador"], ["INTERNET", "computador"],
+  ["FOGUETE", "espaço"], ["GALAXIA", "espaço"], ["ASTRONAUTA", "espaço"], ["SATELITE", "espaço"], ["COMETA", "espaço"], ["NEBULOSA", "espaço"],
+  ["FUTEBOL", "esporte"], ["BASQUETE", "esporte"], ["NATACAO", "esporte"], ["SKATE", "esporte"], ["CICLISMO", "esporte"],
+  ["BRIGADEIRO", "comida"], ["FEIJOADA", "comida"], ["COXINHA", "comida"], ["LASANHA", "comida"], ["PIPOCA", "comida"],
+  ["HOLOGRAMA", "tecnologia"], ["ROBOTICA", "tecnologia"], ["BATERIA", "tecnologia"], ["SENSOR", "tecnologia"], ["DRONE", "tecnologia"],
+  ["MONTANHA", "natureza"], ["CACHOEIRA", "natureza"], ["VULCAO", "natureza"], ["FLORESTA", "natureza"], ["ARCOIRIS", "natureza"],
+];
+const NOMES_LETRAS = { a: "A", be: "B", ce: "C", de: "D", e: "E", efe: "F", ge: "G", gue: "G", aga: "H", i: "I", jota: "J", ka: "K", ca: "K", ele: "L", eme: "M", ene: "N", o: "O", pe: "P", que: "Q", ke: "Q", erre: "R", esse: "S", te: "T", u: "U", ve: "V", dablio: "W", xis: "X", ipsilon: "Y", ze: "Z" };
+let forca = null;
+function abrirForca() {
+  const j = abrirJanela("forca", "FORCA");
+  const [palavra, dica] = PALAVRAS_FORCA[Math.floor(Math.random() * PALAVRAS_FORCA.length)];
+  forca = { palavra, dica, certas: new Set(), erradas: new Set(), fim: false };
+  const [c, x] = canvasNaJanela(520, 300);
+  forca.x = x;
+  j.teclas = (e) => { if (/^[a-z]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { const r = chutarLetra(e.key.toUpperCase()); if (r) responderAoLado(r); return true; } return false; };
+  j.aoFechar.push(() => { forca = null; });
+  desenharForca();
+  rodape("Digite letras ou diga \"letra A\". Para arriscar: \"a palavra é…\".");
+  return `Forca aberta. A palavra tem ${palavra.length} letras e o tema é ${dica}. Pode chutar uma letra, Pedro.`;
+}
+function desenharForca() {
+  if (!forca || !janela || janela.tipo !== "forca") return;
+  const x = forca.x, cor = corDaJanela(), erros = forca.erradas.size;
+  x.clearRect(0, 0, 520, 300);
+  x.strokeStyle = cor; x.fillStyle = cor; x.lineWidth = 2;
+  x.globalAlpha = 0.5;
+  x.beginPath(); x.moveTo(20, 260); x.lineTo(150, 260); x.moveTo(50, 260); x.lineTo(50, 30); x.lineTo(130, 30); x.lineTo(130, 55); x.stroke();
+  x.globalAlpha = 1;
+  x.beginPath();
+  if (erros > 0) { x.moveTo(145, 75); x.arc(130, 75, 15, 0, Math.PI * 2); }
+  if (erros > 1) { x.moveTo(130, 90); x.lineTo(130, 160); }
+  if (erros > 2) { x.moveTo(130, 105); x.lineTo(105, 135); }
+  if (erros > 3) { x.moveTo(130, 105); x.lineTo(155, 135); }
+  if (erros > 4) { x.moveTo(130, 160); x.lineTo(110, 200); }
+  if (erros > 5) { x.moveTo(130, 160); x.lineTo(150, 200); }
+  x.stroke();
+  x.font = fonteJanela(13);
+  x.fillText("TEMA: " + forca.dica.toUpperCase(), 190, 50);
+  const visivel = [...forca.palavra].map((l) => (forca.certas.has(l) || forca.fim ? l : "_")).join(" ");
+  x.font = fonteJanela(forca.palavra.length > 10 ? 18 : 24);
+  x.fillText(visivel, 190, 140);
+  x.font = fonteJanela(12, 400);
+  x.globalAlpha = 0.7;
+  x.fillText("ERRADAS: " + [...forca.erradas].join(" "), 190, 200);
+  x.fillText("CHANCES: " + (6 - erros), 190, 225);
+  x.globalAlpha = 1;
+}
+function chutarLetra(l) {
+  if (!forca) return "";
+  if (forca.fim) return abrirForca();
+  if (forca.certas.has(l) || forca.erradas.has(l)) return `A letra ${l} já foi, Pedro.`;
+  let msg;
+  if (forca.palavra.includes(l)) {
+    forca.certas.add(l);
+    tom(780, 0.15);
+    const n = [...forca.palavra].filter((c) => c === l).length;
+    msg = `Tem ${n === 1 ? "um" : n} ${l}.`;
+    if ([...forca.palavra].every((c) => forca.certas.has(c))) { forca.fim = true; msg = `Isso! A palavra é ${forca.palavra}. Você ganhou, Pedro.`; mostrarHolograma("trofeu"); }
+  } else {
+    forca.erradas.add(l);
+    tom(180, 0.3, "sawtooth", 0.12);
+    msg = `Não tem ${l}. Restam ${6 - forca.erradas.size} chances.`;
+    if (forca.erradas.size >= 6) { forca.fim = true; msg = `Enforcado! A palavra era ${forca.palavra}.`; }
+  }
+  desenharForca();
+  if (forca.fim) rodape(msg + " Digite uma letra ou diga \"de novo\" para outra palavra.");
+  return msg;
+}
+function arriscarPalavra(p) {
+  if (!forca || forca.fim) return "";
+  const alvo = semAcento(p).toUpperCase().replace(/[^A-Z]/g, "");
+  if (alvo === forca.palavra) { forca.fim = true; desenharForca(); mostrarHolograma("trofeu"); return `Acertou em cheio! Era ${forca.palavra}.`; }
+  forca.erradas.add("·" + (forca.erradas.size + 1));
+  desenharForca();
+  if (forca.erradas.size >= 6) { forca.fim = true; desenharForca(); return `Não é. Acabaram as chances: era ${forca.palavra}.`; }
+  return `Não é ${alvo.toLowerCase()}. Isso custou uma chance.`;
+}
+
+// --- cobrinha ---
+let cobra = null;
+function abrirCobrinha() {
+  const j = abrirJanela("cobra", "COBRINHA");
+  const [c, x] = canvasNaJanela(420, 420);
+  const N = 21;
+  cobra = { x, N, corpo: [[10, 10], [9, 10], [8, 10]], dir: [1, 0], prox: [1, 0], comida: [15, 10], pontos: 0, pausa: false, fim: false, recorde: Number(ler("jarvis.recordeCobra", "0")) };
+  const tick = () => {
+    if (!cobra) return;
+    if (!cobra.pausa && !cobra.fim) passoCobra();
+    desenharCobra();
+    cobra.timer = setTimeout(tick, Math.max(55, 140 - cobra.pontos * 4));
+  };
+  j.teclas = (e) => {
+    const k = e.key.toLowerCase();
+    const mapa = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
+    if (mapa[k]) { virarCobra(mapa[k]); return true; }
+    if (k === " " || k === "p") { if (cobra.fim) abrirCobrinha(); else cobra.pausa = !cobra.pausa; return true; }
+    return false;
+  };
+  let toque = null;
+  c.addEventListener("pointerdown", (e) => { toque = [e.clientX, e.clientY]; });
+  c.addEventListener("pointerup", (e) => {
+    if (!toque) return;
+    const dx = e.clientX - toque[0], dy = e.clientY - toque[1];
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 20) virarCobra(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]);
+    else if (cobra && cobra.fim) abrirCobrinha();
+    toque = null;
+  });
+  j.aoFechar.push(() => { if (cobra) clearTimeout(cobra.timer); cobra = null; });
+  rodape("Setas ou W A S D · Espaço pausa · ou diga \"esquerda\", \"direita\", \"cima\", \"baixo\"");
+  tick();
+  return "Cobrinha aberta, Pedro. Use as setas. Recorde atual: " + cobra.recorde + " pontos.";
+}
+function virarCobra(d) {
+  if (!cobra) return;
+  if (d[0] === -cobra.dir[0] && d[1] === -cobra.dir[1]) return;
+  cobra.prox = d;
+}
+function passoCobra() {
+  cobra.dir = cobra.prox;
+  const [hx, hy] = cobra.corpo[0];
+  const nx = (hx + cobra.dir[0] + cobra.N) % cobra.N, ny = (hy + cobra.dir[1] + cobra.N) % cobra.N;
+  if (cobra.corpo.some(([x, y]) => x === nx && y === ny)) {
+    cobra.fim = true;
+    tom(150, 0.5, "sawtooth", 0.15);
+    if (cobra.pontos > cobra.recorde) { cobra.recorde = cobra.pontos; gravar("jarvis.recordeCobra", String(cobra.pontos)); rodape(`Novo recorde: ${cobra.pontos}! Espaço para jogar de novo.`); }
+    else rodape(`Fim de jogo: ${cobra.pontos} pontos. Espaço para jogar de novo.`);
+    return;
+  }
+  cobra.corpo.unshift([nx, ny]);
+  if (nx === cobra.comida[0] && ny === cobra.comida[1]) {
+    cobra.pontos++;
+    tom(880, 0.08, "square", 0.1);
+    do { cobra.comida = [Math.floor(Math.random() * cobra.N), Math.floor(Math.random() * cobra.N)]; } while (cobra.corpo.some(([x, y]) => x === cobra.comida[0] && y === cobra.comida[1]));
+  } else cobra.corpo.pop();
+}
+function desenharCobra() {
+  const { x, N } = cobra, q = 420 / N, cor = corDaJanela();
+  x.clearRect(0, 0, 420, 420);
+  x.strokeStyle = cor; x.globalAlpha = 0.08;
+  for (let i = 0; i <= N; i++) { x.beginPath(); x.moveTo(i * q, 0); x.lineTo(i * q, 420); x.moveTo(0, i * q); x.lineTo(420, i * q); x.stroke(); }
+  x.globalAlpha = 1;
+  x.fillStyle = "#ffcf5a";
+  x.beginPath(); x.arc((cobra.comida[0] + 0.5) * q, (cobra.comida[1] + 0.5) * q, q * 0.35, 0, Math.PI * 2); x.fill();
+  x.fillStyle = cor;
+  cobra.corpo.forEach(([cx, cy], i) => { x.globalAlpha = i ? Math.max(0.35, 1 - i / 40) : 1; x.fillRect(cx * q + 2, cy * q + 2, q - 4, q - 4); });
+  x.globalAlpha = 1;
+  x.font = fonteJanela(13);
+  x.fillText(`PONTOS ${cobra.pontos}   RECORDE ${Math.max(cobra.recorde, cobra.pontos)}`, 10, 18);
+  if (cobra.pausa) { x.font = fonteJanela(26); x.textAlign = "center"; x.fillText("PAUSA", 210, 215); x.textAlign = "left"; }
+}
+
+// --- genius (sequência de cores) ---
+let genius = null;
+const CORES_GENIUS = [["#3ddc84", 329.6, "verde"], ["#ff4d5e", 261.6, "vermelho"], ["#ffcf5a", 220, "amarelo"], ["#5fa8ff", 164.8, "azul"]];
+function abrirGenius() {
+  const j = abrirJanela("genius", "SEQUÊNCIA DE CORES");
+  genius = { seq: [], pos: 0, ouvindo: false, botoes: [] };
+  const g = document.createElement("div");
+  g.className = "genius";
+  CORES_GENIUS.forEach(([cor, , nome], i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.style.setProperty("--c", cor);
+    b.setAttribute("aria-label", nome + " (tecla " + (i + 1) + ")");
+    b.textContent = i + 1;
+    b.addEventListener("click", () => apertarGenius(i));
+    g.appendChild(b);
+    genius.botoes.push(b);
+  });
+  j.corpo.appendChild(g);
+  j.teclas = (e) => { if (/^[1-4]$/.test(e.key)) { apertarGenius(Number(e.key) - 1); return true; } return false; };
+  j.aoFechar.push(() => { if (genius) clearTimeout(genius.timer); genius = null; });
+  setTimeout(() => proximaRodadaGenius(), 900);
+  return "Sequência de cores: observe e repita clicando nas cores ou com as teclas 1 a 4. Lá vai.";
+}
+function acenderGenius(i, ms = 380) {
+  if (!genius) return;
+  const b = genius.botoes[i];
+  b.classList.add("aceso");
+  tom(CORES_GENIUS[i][1], ms / 1000, "triangle", 0.3);
+  setTimeout(() => b.classList.remove("aceso"), ms);
+}
+function proximaRodadaGenius() {
+  if (!genius) return;
+  genius.seq.push(Math.floor(Math.random() * 4));
+  genius.pos = 0;
+  genius.ouvindo = false;
+  rodape(`Rodada ${genius.seq.length}. Observe…`);
+  const vel = Math.max(220, 520 - genius.seq.length * 20);
+  genius.seq.forEach((c, k) => { genius.timer = setTimeout(() => acenderGenius(c, vel * 0.75), 400 + k * vel); });
+  genius.timer = setTimeout(() => { if (genius) { genius.ouvindo = true; rodape(`Rodada ${genius.seq.length}. Sua vez.`); } }, 400 + genius.seq.length * vel);
+}
+function apertarGenius(i) {
+  if (!genius || !genius.ouvindo) return;
+  acenderGenius(i, 220);
+  if (genius.reiniciar) { genius.reiniciar = false; genius.ouvindo = false; genius.timer = setTimeout(proximaRodadaGenius, 700); return; }
+  if (genius.seq[genius.pos] !== i) {
+    genius.ouvindo = false;
+    const feitos = genius.seq.length - 1;
+    const recorde = Math.max(feitos, Number(ler("jarvis.recordeGenius", "0")));
+    gravar("jarvis.recordeGenius", String(recorde));
+    tom(110, 0.6, "sawtooth", 0.15);
+    rodape(`Errou! Você chegou a ${feitos} ${feitos === 1 ? "rodada" : "rodadas"} (recorde ${recorde}). Clique em uma cor para recomeçar.`);
+    responderAoLado(`Errou, Pedro. Você acertou ${feitos} ${feitos === 1 ? "rodada" : "rodadas"}.`);
+    genius.seq = [];
+    genius.ouvindo = true;
+    genius.reiniciar = true;
+    return;
+  }
+  genius.pos++;
+  if (genius.pos >= genius.seq.length) { genius.ouvindo = false; genius.timer = setTimeout(proximaRodadaGenius, 700); }
+}
+
+// --- quadro de desenho ---
+const CORES_QUADRO = ["#5fd4ff", "#ffffff", "#ff4d5e", "#3ddc84", "#ffcf5a", "#c084fc"];
+function abrirQuadro() {
+  const j = abrirJanela("quadro", "QUADRO HOLOGRÁFICO");
+  const L = Math.min(820, innerWidth - 60), A = Math.min(480, innerHeight - 220);
+  const [c, x] = canvasNaJanela(L, A);
+  const q = { c, x, cor: CORES_QUADRO[0], esp: 3, desenhando: false };
+  x.lineCap = "round"; x.lineJoin = "round";
+  const pos = (e) => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * (L / r.width), (e.clientY - r.top) * (A / r.height)]; };
+  c.addEventListener("pointerdown", (e) => { q.desenhando = true; c.setPointerCapture(e.pointerId); const [px, py] = pos(e); x.beginPath(); x.moveTo(px, py); x.lineTo(px + 0.1, py); x.strokeStyle = q.cor; x.lineWidth = q.esp; x.shadowColor = q.cor; x.shadowBlur = 8; x.stroke(); });
+  c.addEventListener("pointermove", (e) => { if (!q.desenhando) return; const [px, py] = pos(e); x.lineTo(px, py); x.stroke(); });
+  c.addEventListener("pointerup", () => { q.desenhando = false; });
+  const barra = document.createElement("div");
+  barra.className = "janela-ferramentas";
+  CORES_QUADRO.forEach((cor, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.style.background = cor; b.setAttribute("aria-label", "Cor " + (i + 1));
+    b.addEventListener("click", () => { q.cor = cor; });
+    barra.appendChild(b);
+  });
+  [["FINO", () => { q.esp = 2; }], ["GROSSO", () => { q.esp = 8; }], ["LIMPAR", () => x.clearRect(0, 0, L, A)], ["SALVAR", () => salvarQuadro()]].forEach(([txt, f]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = txt; b.className = "txt";
+    b.addEventListener("click", f);
+    barra.appendChild(b);
+  });
+  j.corpo.appendChild(barra);
+  j.quadro = q;
+  j.teclas = (e) => {
+    if (/^[1-6]$/.test(e.key)) { q.cor = CORES_QUADRO[Number(e.key) - 1]; return true; }
+    if (e.key.toLowerCase() === "c") { x.clearRect(0, 0, L, A); return true; }
+    return false;
+  };
+  rodape("Desenhe com o mouse · teclas 1 a 6 trocam a cor · C limpa · diga \"salva o desenho\"");
+  return "Quadro holográfico aberto. Desenhe com o mouse, Pedro.";
+}
+function salvarQuadro() {
+  if (!janela || janela.tipo !== "quadro") return "Abra o quadro primeiro: diga \"abre o quadro\".";
+  const { c } = janela.quadro, f = document.createElement("canvas");
+  f.width = c.width; f.height = c.height;
+  const x = f.getContext("2d");
+  x.fillStyle = "#020a12"; x.fillRect(0, 0, f.width, f.height);
+  x.drawImage(c, 0, 0);
+  const a = document.createElement("a");
+  a.href = f.toDataURL("image/png");
+  a.download = "jarvis-desenho-" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".png";
+  a.click();
+  return "Desenho salvo nos downloads, Pedro.";
+}
+
+// --- piano ---
+const TECLAS_PIANO = [["a", "C4", 0], ["w", "C#4", 1], ["s", "D4", 2], ["e", "D#4", 3], ["d", "E4", 4], ["f", "F4", 5], ["t", "F#4", 6], ["g", "G4", 7], ["y", "G#4", 8], ["h", "A4", 9], ["u", "A#4", 10], ["j", "B4", 11], ["k", "C5", 12], ["o", "C#5", 13], ["l", "D5", 14], ["p", "D#5", 15], [";", "E5", 16], ["ç", "E5", 16]];
+const MELODIAS = {
+  parabens: [[7, 1], [7, 1], [9, 2], [7, 2], [12, 2], [11, 4], [7, 1], [7, 1], [9, 2], [7, 2], [14, 2], [12, 4], [7, 1], [7, 1], [19, 2], [16, 2], [12, 2], [11, 2], [9, 4], [17, 1], [17, 1], [16, 2], [12, 2], [14, 2], [12, 4]],
+  estrelinha: [[0, 2], [0, 2], [7, 2], [7, 2], [9, 2], [9, 2], [7, 4], [5, 2], [5, 2], [4, 2], [4, 2], [2, 2], [2, 2], [0, 4]],
+  alegria: [[4, 2], [4, 2], [5, 2], [7, 2], [7, 2], [5, 2], [4, 2], [2, 2], [0, 2], [0, 2], [2, 2], [4, 2], [4, 3], [2, 1], [2, 4]],
+  "jingle bells": [[4, 2], [4, 2], [4, 4], [4, 2], [4, 2], [4, 4], [4, 2], [7, 2], [0, 3], [2, 1], [4, 8]],
+};
+const freqNota = (semitom) => 261.63 * Math.pow(2, semitom / 12);
+function notaPiano(s, dur = 0.6) {
+  try {
+    criarAudio();
+    const t0 = audioCtx.currentTime, f = freqNota(s), g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.28, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.6);
+    g.connect(audioCtx.destination);
+    [[1, "triangle", 1], [2, "sine", 0.35], [3, "sine", 0.12]].forEach(([h, tipo, v]) => {
+      const o = audioCtx.createOscillator(), gg = audioCtx.createGain();
+      o.type = tipo; o.frequency.value = f * h; gg.gain.value = v;
+      o.connect(gg).connect(g);
+      o.start(t0); o.stop(t0 + dur + 0.7);
+    });
+  } catch (e) { /* sem som */ }
+  if (janela && janela.tipo === "piano") {
+    const b = janela.corpo.querySelector(`[data-s="${s}"]`);
+    if (b) { b.classList.add("aceso"); setTimeout(() => b.classList.remove("aceso"), 180); }
+  }
+}
+function abrirPiano() {
+  const j = abrirJanela("piano", "PIANO HOLOGRÁFICO");
+  const p = document.createElement("div");
+  p.className = "piano";
+  const vistas = new Set();
+  TECLAS_PIANO.forEach(([tecla, nome, s]) => {
+    if (vistas.has(s)) return;
+    vistas.add(s);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.s = s;
+    b.className = nome.includes("#") ? "preta" : "branca";
+    b.innerHTML = `<span>${tecla.toUpperCase()}</span>`;
+    b.setAttribute("aria-label", nome);
+    b.addEventListener("pointerdown", () => notaPiano(s));
+    p.appendChild(b);
+  });
+  j.corpo.appendChild(p);
+  const apertadas = new Set();
+  j.teclas = (e) => {
+    const t = TECLAS_PIANO.find(([k]) => k === e.key.toLowerCase());
+    if (!t) return false;
+    if (!e.repeat && !apertadas.has(e.key)) { apertadas.add(e.key); notaPiano(t[2]); }
+    return true;
+  };
+  const solta = (e) => apertadas.delete(e.key);
+  addEventListener("keyup", solta);
+  j.aoFechar.push(() => { removeEventListener("keyup", solta); clearTimeout(j.musica); });
+  rodape("Teclas A S D F G H J K L (brancas) · W E T Y U O P (pretas) · diga \"toca parabéns no piano\"");
+  mostrarHolograma("teclado");
+  return "Piano aberto, Pedro. Toque com o teclado ou com o mouse.";
+}
+function tocarMelodia(nome) {
+  if (!janela || janela.tipo !== "piano") abrirPiano();
+  const notas = MELODIAS[nome];
+  let t = 1800;
+  notas.forEach(([s, d]) => { setTimeout(() => notaPiano(s, d * 0.2), t); t += d * 220; });
+  return t;
+}
+
+// --- visualizador de som (microfone) ---
+async function abrirVisualizador() {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const j = abrirJanela("visual", "VISUALIZADOR DE SOM");
+  const [c, x] = canvasNaJanela(460, 460);
+  criarAudio();
+  const fonte = audioCtx.createMediaStreamSource(stream), an = audioCtx.createAnalyser();
+  an.fftSize = 512; an.smoothingTimeConstant = 0.8;
+  fonte.connect(an);
+  const dados = new Uint8Array(an.frequencyBinCount);
+  let quadro = 0, giro = 0;
+  const desenhar = () => {
+    if (!janela || janela.tipo !== "visual") return;
+    an.getByteFrequencyData(dados);
+    const cor = corDaJanela();
+    x.clearRect(0, 0, 460, 460);
+    x.strokeStyle = cor; x.fillStyle = cor;
+    const n = 96, media = dados.slice(2, 40).reduce((a, b) => a + b, 0) / 38 / 255;
+    giro += 0.002 + media * 0.02;
+    x.lineWidth = 3;
+    x.beginPath();
+    for (let i = 0; i < n; i++) {
+      const v = dados[2 + Math.floor(i * 1.6)] / 255, ang = giro + (i / n) * Math.PI * 2, r0 = 90 + media * 30, r1 = r0 + 8 + v * 120;
+      x.moveTo(230 + Math.cos(ang) * r0, 230 + Math.sin(ang) * r0);
+      x.lineTo(230 + Math.cos(ang) * r1, 230 + Math.sin(ang) * r1);
+    }
+    x.stroke();
+    x.globalAlpha = 0.25 + media * 0.6;
+    x.beginPath(); x.arc(230, 230, 60 + media * 40, 0, Math.PI * 2); x.fill();
+    x.globalAlpha = 1;
+    x.lineWidth = 1;
+    x.beginPath(); x.arc(230, 230, 84 + media * 30, 0, Math.PI * 2); x.stroke();
+    quadro = requestAnimationFrame(desenhar);
+  };
+  desenhar();
+  j.aoFechar.push(() => { cancelAnimationFrame(quadro); fonte.disconnect(); stream.getTracks().forEach((t) => t.stop()); });
+  rodape("Toque uma música perto do microfone · Esc fecha");
+  return "Visualizador ligado. Coloque uma música, Pedro.";
+}
+
+// --- leitura rápida (uma palavra por vez) ---
+function abrirLeituraRapida(texto, ppm = 320) {
+  const palavras = texto.split(/\s+/).filter(Boolean);
+  if (!palavras.length) return "Não tem texto para ler, Pedro.";
+  const j = abrirJanela("leitura", "LEITURA RÁPIDA · " + ppm + " PALAVRAS/MIN");
+  const el = document.createElement("div");
+  el.className = "leitura";
+  j.corpo.appendChild(el);
+  let i = 0, pausa = false;
+  const passo = () => {
+    if (!janela || janela.tipo !== "leitura") return;
+    if (!pausa) {
+      if (i >= palavras.length) { el.textContent = "FIM"; rodape(`${palavras.length} palavras.`); return; }
+      const p = palavras[i++], meio = Math.max(0, Math.ceil(p.length / 2) - 1);
+      el.innerHTML = escapar(p.slice(0, meio)) + "<b>" + escapar(p[meio] || "") + "</b>" + escapar(p.slice(meio + 1));
+      rodape(`${i} / ${palavras.length} · Espaço pausa`);
+      j.timer = setTimeout(passo, (60000 / ppm) * (/[.,;:!?]$/.test(p) ? 2 : 1));
+    } else j.timer = setTimeout(passo, 150);
+  };
+  j.teclas = (e) => { if (e.key === " ") { pausa = !pausa; return true; } return false; };
+  j.aoFechar.push(() => clearTimeout(j.timer));
+  setTimeout(passo, 600);
+  return `Leitura rápida de ${palavras.length} palavras.`;
+}
+
+// --- QR code ---
+function abrirQr(conteudo) {
+  const j = abrirJanela("qr", "QR CODE");
+  const img = document.createElement("img");
+  img.className = "qr";
+  img.alt = "QR code de " + conteudo;
+  img.src = "https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=12&color=020a12&bgcolor=dff6ff&data=" + encodeURIComponent(conteudo);
+  img.onerror = () => rodape("Não consegui gerar o QR code: confira a internet.");
+  j.corpo.appendChild(img);
+  rodape(conteudo.length > 60 ? conteudo.slice(0, 57) + "…" : conteudo);
+  return "QR code pronto, Pedro. É só apontar a câmera do celular.";
+}
+
+// --- gravar a tela (o Chrome exige um clique para começar) ---
+let gravacaoTela = null;
+function abrirGravadorTela() {
+  if (gravacaoTela) return "Já estou gravando a tela. Diga \"para de gravar a tela\".";
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return "Este navegador não grava a tela, Pedro.";
+  const j = abrirJanela("tela", "GRAVAR A TELA");
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "janela-grande"; b.textContent = "● COMEÇAR A GRAVAR";
+  b.addEventListener("click", async () => {
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
+      const rec = new MediaRecorder(stream, MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? { mimeType: "video/webm;codecs=vp9" } : undefined), partes = [];
+      rec.ondataavailable = (e) => { if (e.data.size) partes.push(e.data); };
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob(partes, { type: "video/webm" }));
+        a.download = "jarvis-tela-" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".webm";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        gravacaoTela = null;
+        legenda("", "Gravação da tela salva nos downloads, Pedro.");
+      };
+      stream.getVideoTracks()[0].addEventListener("ended", () => { if (rec.state !== "inactive") rec.stop(); });
+      rec.start(1000);
+      gravacaoTela = { rec, inicio: Date.now() };
+      fecharJanela();
+      legenda("", "Gravando a tela. Diga \"para de gravar a tela\" ou clique em Parar compartilhamento.");
+    } catch (e) { rodape("Gravação cancelada."); }
+  });
+  j.corpo.appendChild(b);
+  rodape("O Chrome pede um clique seu para escolher o que gravar.");
+  return "Clique em Começar a gravar e escolha a tela ou a janela, Pedro.";
+}
+function pararGravacaoTela() {
+  if (!gravacaoTela) return false;
+  gravacaoTela.rec.stop();
+  return true;
+}
+
+// --- dados ao vivo ---
+function faseDaLua(data = new Date()) {
+  const ciclo = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14);
+  const idade = ((((data.getTime() - ref) / 86400000) % ciclo) + ciclo) % ciclo;
+  const luz = Math.round(((1 - Math.cos((idade / ciclo) * 2 * Math.PI)) / 2) * 100);
+  const nomes = ["lua nova", "lua crescente", "quarto crescente", "crescente gibosa", "lua cheia", "minguante gibosa", "quarto minguante", "lua minguante"];
+  const nome = nomes[Math.floor(((idade + ciclo / 16) % ciclo) / (ciclo / 8))];
+  const paraCheia = ((ciclo / 2 - idade) + ciclo) % ciclo, paraNova = ciclo - idade;
+  return { idade, luz, nome, cheia: new Date(data.getTime() + paraCheia * 86400000), nova: new Date(data.getTime() + paraNova * 86400000) };
+}
+async function ondeEstaIss() {
+  const r = await (await fetch("https://api.wheretheiss.at/v1/satellites/25544")).json();
+  let lugar = "sobre o oceano";
+  try {
+    const c = await (await fetch(`https://api.wheretheiss.at/v1/coordinates/${r.latitude.toFixed(3)},${r.longitude.toFixed(3)}`)).json();
+    if (c.country_code && c.country_code !== "??") {
+      const cc = c.country_code.toUpperCase(), nome = new Intl.DisplayNames(["pt-BR"], { type: "region" }).of(cc);
+      const art = { BR: "o", US: "os", CA: "o", MX: "o", JP: "o", CN: "a", IN: "a", RU: "a", AU: "a", AR: "a", CL: "o", PE: "o", CO: "a", VE: "a", BO: "a", PY: "o", UY: "o", EC: "o", FR: "a", DE: "a", IT: "a", ES: "a", PT: "", GB: "o", GR: "a", TR: "a", EG: "o", ZA: "a", NG: "a", KE: "o", MA: "o", DZ: "a", LY: "a", SA: "a", IR: "o", IQ: "o", AF: "o", PK: "o", KZ: "o", MN: "a", ID: "a", PH: "as", TH: "a", VN: "o", KR: "a", NZ: "a", PL: "a", UA: "a", SE: "a", NO: "a", FI: "a", CU: "", MG: "", AO: "", MZ: "", CD: "a", ET: "a", SD: "o", TZ: "a" }[cc];
+      lugar = art === "" ? "sobre " + nome : art ? `sobre ${art} ${nome}` : "sobre o território de " + nome;
+    }
+  } catch (e) { /* sem país */ }
+  const lat = `${Math.abs(r.latitude).toFixed(1)}° ${r.latitude >= 0 ? "N" : "S"}`, lon = `${Math.abs(r.longitude).toFixed(1)}° ${r.longitude >= 0 ? "L" : "O"}`;
+  mostrarHolograma("estacao");
+  setTimeout(() => mostrarHologramaDeTexto("ESTAÇÃO ESPACIAL", [`› Posição: ${lat}, ${lon}`, `› ${lugar[0].toUpperCase() + lugar.slice(1)}`, `› Altitude: ${Math.round(r.altitude)} km`, `› Velocidade: ${Math.round(r.velocity).toLocaleString("pt-BR")} km/h`, `› ${r.visibility === "daylight" ? "No lado iluminado da Terra" : "No lado escuro da Terra"}`]), 4000);
+  return `A Estação Espacial Internacional está agora ${lugar}, a ${Math.round(r.altitude)} quilômetros de altura, voando a ${Math.round(r.velocity).toLocaleString("pt-BR")} quilômetros por hora.`;
+}
+function lugarSismo(txt) {
+  const rumos = { N: "norte", S: "sul", E: "leste", W: "oeste", NE: "nordeste", NW: "noroeste", SE: "sudeste", SW: "sudoeste", NNE: "nor-nordeste", ENE: "lés-nordeste", ESE: "lés-sudeste", SSE: "su-sudeste", SSW: "su-sudoeste", WSW: "oés-sudoeste", WNW: "oés-noroeste", NNW: "nor-noroeste" };
+  return String(txt || "local desconhecido")
+    .replace(/^(\d+)\s*km\s+([NSEW]{1,3})\s+of\s+/, (_, k, r) => `${k} km a ${rumos[r] || r} de `)
+    .replace(/^off the coast of /i, "perto da costa de ").replace(/^near the coast of /i, "perto da costa de ").replace(/^near /i, "perto de ")
+    .replace(/\bregion\b/i, "região").replace(/\bIslands\b/, "Ilhas").replace(/\bIsland\b/, "Ilha").replace(/\bJapan\b/, "Japão").replace(/\bIndonesia\b/, "Indonésia").replace(/\bPhilippines\b/, "Filipinas").replace(/\bMexico\b/, "México").replace(/\bPeru\b/, "Peru").replace(/\bChile\b/, "Chile").replace(/\bNew Zealand\b/, "Nova Zelândia").replace(/\bTurkey\b/, "Turquia").replace(/\bGreece\b/, "Grécia").replace(/\bItaly\b/, "Itália").replace(/\bIran\b/, "Irã").replace(/\bChina\b/, "China").replace(/\bTaiwan\b/, "Taiwan").replace(/\bAlaska\b/, "Alasca").replace(/\bPapua New Guinea\b/, "Papua-Nova Guiné").replace(/\bArgentina\b/, "Argentina").replace(/\bColombia\b/, "Colômbia").replace(/\bEcuador\b/, "Equador").replace(/\bRussia\b/, "Rússia")
+    .replace(/^Mid-Atlantic Ridge$/, "Dorsal Meso-Atlântica").replace(/^South of /i, "ao sul de ").replace(/^north of /i, "ao norte de ");
+}
+async function terremotos() {
+  const j = await (await fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson")).json();
+  const lista = (j.features || []).sort((a, b) => b.properties.mag - a.properties.mag).slice(0, 6);
+  if (!lista.length) return "Nenhum terremoto forte nas últimas 24 horas, Pedro.";
+  lista.forEach((f) => { f.properties.place = lugarSismo(f.properties.place); });
+  const linhas = lista.map((f) => `› ${f.properties.mag.toFixed(1).replace(".", ",")} · ${f.properties.place} · ${new Date(f.properties.time).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`);
+  mostrarHologramaDeTexto(`TERREMOTOS 24H · ${j.features.length} ACIMA DE 4,5`, linhas);
+  const maior = lista[0].properties;
+  return `Nas últimas 24 horas houve ${j.features.length} ${j.features.length === 1 ? "terremoto" : "terremotos"} acima de 4,5. O maior foi de magnitude ${maior.mag.toFixed(1).replace(".", ",")}: ${maior.place}.`;
+}
+async function aconteceuHoje() {
+  const d = new Date(), mm = String(d.getMonth() + 1).padStart(2, "0"), dd = String(d.getDate()).padStart(2, "0");
+  let j;
+  try {
+    const r = await fetch(`https://pt.wikipedia.org/api/rest_v1/feed/onthisday/selected/${mm}/${dd}`);
+    if (!r.ok) throw new Error(String(r.status));
+    j = await r.json();
+  } catch (e) {
+    const r = await fetch(`https://api.wikimedia.org/feed/v1/wikipedia/pt/onthisday/selected/${mm}/${dd}`);
+    if (!r.ok) throw new Error(String(r.status));
+    j = await r.json();
+  }
+  const ev = (j.selected || j.events || []).slice().sort(() => Math.random() - 0.5).slice(0, 5).sort((a, b) => a.year - b.year);
+  if (!ev.length) throw new Error("vazio");
+  mostrarHologramaDeTexto("NESTE DIA · " + dd + "/" + mm, ev.map((e) => `› ${e.year}: ${e.text}`.slice(0, 110)));
+  return `Neste dia, em ${ev[0].year}: ${ev[0].text} E em ${ev[ev.length - 1].year}: ${ev[ev.length - 1].text}`;
+}
+async function qualidadeDoAr(cidade) {
+  const l = await localDaCidade(cidade);
+  const j = await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${l.latitude}&longitude=${l.longitude}&current=us_aqi,pm2_5,pm10,uv_index,ozone`)).json();
+  const c = j.current || {};
+  const aqi = Math.round(c.us_aqi ?? -1), uv = c.uv_index ?? null;
+  const nivel = aqi < 0 ? "sem dados" : aqi <= 50 ? "boa" : aqi <= 100 ? "moderada" : aqi <= 150 ? "ruim para grupos sensíveis" : aqi <= 200 ? "ruim" : "muito ruim";
+  const nivelUv = uv === null ? "" : uv < 3 ? "baixo" : uv < 6 ? "moderado" : uv < 8 ? "alto" : uv < 11 ? "muito alto" : "extremo";
+  mostrarHologramaDeTexto("AR · " + l.name.toUpperCase(), [`› Qualidade do ar: ${aqi >= 0 ? aqi : "?"} (${nivel})`, `› PM2,5: ${c.pm2_5 ?? "?"} µg/m³ · PM10: ${c.pm10 ?? "?"} µg/m³`, `› Ozônio: ${c.ozone ?? "?"} µg/m³`, uv !== null ? `› Índice UV: ${uv.toFixed(1).replace(".", ",")} (${nivelUv})` : "› Índice UV: ?"]);
+  return `Em ${l.name}, a qualidade do ar está ${nivel}${aqi >= 0 ? ", índice " + aqi : ""}${uv !== null ? `. O índice UV agora é ${nivelUv}, ${uv.toFixed(1).replace(".", ",")}${uv >= 6 ? ": use protetor solar" : ""}` : ""}.`;
+}
+async function testarInternet() {
+  mostrarHolograma("wifi");
+  const t0 = performance.now();
+  await fetch("https://cdn.jsdelivr.net/npm/three@0.160.0/package.json?p=" + Date.now(), { cache: "no-store" });
+  const ping = Math.round(performance.now() - t0);
+  const t1 = performance.now();
+  const r = await fetch("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js?v=" + Date.now(), { cache: "no-store" });
+  const bytes = (await r.arrayBuffer()).byteLength;
+  const seg = (performance.now() - t1) / 1000;
+  const mbps = (bytes * 8) / seg / 1e6;
+  const txt = mbps >= 10 ? Math.round(mbps) : mbps.toFixed(1).replace(".", ",");
+  mostrarHologramaDeTexto("TESTE DE INTERNET", [`› Download: ~${txt} Mbps`, `› Resposta (ping): ${ping} ms`, `› Baixei ${(bytes / 1048576).toFixed(1).replace(".", ",")} MB em ${seg.toFixed(1).replace(".", ",")} s`, "› Estimativa rápida; o real pode ser maior"]);
+  return `Sua internet baixou a cerca de ${txt} megabits por segundo, com resposta de ${ping} milissegundos. ${mbps > 50 ? "Está ótima." : mbps > 10 ? "Está boa." : "Está um pouco lenta."}`;
+}
+async function lerCopiado() {
+  try { return (await navigator.clipboard.readText()).trim(); }
+  catch (e) { return null; }
+}
+
+const FRASES = [
+  "Feito é melhor que perfeito. Comece pequeno, mas comece hoje.",
+  "Disciplina é escolher entre o que você quer agora e o que você mais quer.",
+  "Quem anda um pouco todo dia chega mais longe do que quem corre uma vez por mês.",
+  "O cansaço passa. O orgulho de ter feito fica.",
+  "Não espere motivação. Aja, e a motivação vem atrás.",
+  "Um erro é só uma informação nova sobre o caminho.",
+  "Seu único concorrente é quem você era ontem.",
+  "Grandes projetos são só tarefas pequenas, uma depois da outra.",
+  "Coragem não é não ter medo. É ir mesmo com medo.",
+  "Cuide do seu sono, da sua água e dos seus amigos. O resto fica mais fácil.",
+  "Se for difícil, é porque está te fazendo crescer.",
+  "Faça hoje o que o você de amanhã vai agradecer.",
+  "Constância vence talento quando o talento não tem constância.",
+  "A melhor hora para começar foi ontem. A segunda melhor é agora.",
+  "Pequenas vitórias também contam. Comemore.",
+];
+const CONSELHOS = [
+  "Quando estiver em dúvida, durma antes de decidir. A cabeça descansada escolhe melhor.",
+  "Beba um copo de água agora. Quase todo mundo está um pouco desidratado.",
+  "Faça a tarefa mais chata primeiro; o resto do dia fica leve.",
+  "Guarde parte de todo dinheiro que entrar, mesmo que seja pouco.",
+  "Antes de responder com raiva, espere dez minutos.",
+  "Arrume a cama ao acordar: é a primeira vitória do dia.",
+  "Escute mais do que fala. Você aprende o dobro.",
+  "Divida um objetivo grande em passos de 25 minutos.",
+  "Desligue as notificações quando precisar focar.",
+  "Ligue para alguém de quem você gosta e não fala há tempo.",
+  "Troque cinco minutos de celular por cinco minutos de alongamento.",
+  "Anote as ideias na hora. Memória é ótima para ter ideias, ruim para guardar.",
+];
+
+function comandoLote7(t, n) {
+  let m;
+
+  // janela aberta: comandos que valem dentro dela
+  if (janela) {
+    if (/^(?:fecha|fechar|sai|sair)\w*\s*(?:o\s+|a\s+|do\s+|da\s+)?(?:jogo|janela|quadro|piano|visualizador|forca|cobrinha|velha|qr|leitura)?$/.test(n) && n.length < 30) { const tipo = janela.tipo; fecharJanela(); return tipo === "velha" || tipo === "forca" || tipo === "cobra" || tipo === "genius" ? "Jogo encerrado. Foi divertido, Pedro." : "Fechado."; }
+    if (janela.tipo === "velha") {
+      m = n.match(/^(?:na\s+|a\s+)?(?:casa|posicao|numero|quadrado|joga\w*\s+(?:na|no)?)?\s*(?:numero\s+)?(\d|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove)$/);
+      if (m) return jogarVelha((Number(m[1]) || NUM_FALADO[m[1]]) - 1);
+      const lugares = { "canto superior esquerdo": 0, "em cima no meio": 1, "canto superior direito": 2, "meio da esquerda": 3, "no meio": 4, "meio": 4, "centro": 4, "no centro": 4, "meio da direita": 5, "canto inferior esquerdo": 6, "embaixo no meio": 7, "canto inferior direito": 8 };
+      if (lugares[n] !== undefined) return jogarVelha(lugares[n]);
+      if (/^(?:de novo|outra|mais uma|joga\w* de novo|nova partida|revanche)$/.test(n)) return abrirVelha();
+    }
+    if (janela.tipo === "forca") {
+      m = n.match(/^(?:a\s+)?(?:palavra\s+(?:e|eh)|e|eh|chuto|acho que e)\s+([a-z]{3,})$/);
+      if (m && m[1].length > 2) return arriscarPalavra(m[1]);
+      m = n.match(/^(?:a\s+)?letra\s+([a-z]+)$/) || n.match(/^([a-z])$/);
+      if (m) {
+        const l = m[1].length === 1 ? m[1].toUpperCase() : NOMES_LETRAS[m[1]];
+        if (l) return chutarLetra(l);
+      }
+      if (/^(?:de novo|outra|outra palavra|mais uma|nova palavra)$/.test(n)) return abrirForca();
+      if (/^(?:dica|me da uma dica|qual (?:e )?o tema)$/.test(n)) return `O tema é ${forca.dica}.`;
+    }
+    if (janela.tipo === "cobra") {
+      const d = { esquerda: [-1, 0], direita: [1, 0], cima: [0, -1], baixo: [0, 1], sobe: [0, -1], desce: [0, 1] }[n.replace(/^(?:vai\s+)?(?:para|pra)\s+(?:a\s+)?/, "")];
+      if (d) { virarCobra(d); return "Ok."; }
+      if (/^(?:pausa|pausar|continua|continuar)$/.test(n)) { cobra.pausa = !cobra.pausa; return cobra.pausa ? "Pausado." : "Valendo."; }
+      if (/^(?:de novo|outra|mais uma|recomeca)$/.test(n)) return abrirCobrinha();
+    }
+    if (janela.tipo === "quadro") {
+      if (/(?:limpa|apaga)\w*\s+(?:o\s+)?(?:quadro|desenho|tudo)/.test(n)) { const { x, c } = janela.quadro; x.clearRect(0, 0, c.width, c.height); return "Quadro limpo."; }
+      if (/(?:salva|guarda|baixa)\w*\s+(?:o\s+)?(?:desenho|quadro)/.test(n)) return salvarQuadro();
+      const cores = [[/azul|ciano/, 0], [/branc/, 1], [/vermelh/, 2], [/verde/, 3], [/amarel|dourad/, 4], [/roxo|lilas/, 5]];
+      if (/^(?:cor\s+|muda\w*\s+(?:a\s+)?(?:cor\s+)?(?:para|pra)\s+|pinta\w*\s+(?:de\s+)?)/.test(n)) { const c = cores.find(([re]) => re.test(n)); if (c) { janela.quadro.cor = CORES_QUADRO[c[1]]; return "Cor trocada."; } }
+    }
+    if (janela.tipo === "genius" && /^(?:de novo|recomeca|outra)$/.test(n)) return abrirGenius();
+  }
+
+  // abrir jogos e ferramentas
+  if (/jog\w*\s+(?:o\s+|um\s+)?(?:jogo\s+da\s+)?velha|^jogo\s+da\s+velha$|tic\s*tac\s*toe/.test(n)) return abrirVelha();
+  if (/jog\w*\s+(?:a\s+|uma\s+)?forca|^forca$|jogo\s+da\s+forca/.test(n)) return abrirForca();
+  if (/cobrinha|jogo\s+da\s+cobra|\bsnake\b/.test(n)) return abrirCobrinha();
+  if (/\bgenius\b|jogo\s+(?:da|de)\s+(?:memoria|sequencia)|sequencia\s+de\s+cores/.test(n)) return abrirGenius();
+  if (/(?:abr|mostr|quero|liga)\w*\s+(?:o\s+|um\s+)?(?:quadro|lousa)|quadro\s+(?:branco|de\s+desenho|holografico)|(?:quero|vou)\s+desenhar|modo\s+desenho/.test(n)) return abrirQuadro();
+  if (/(?:salva|guarda|baixa)\w*\s+(?:o\s+)?(?:meu\s+)?desenho/.test(n)) return salvarQuadro();
+  m = n.match(/toca\w*\s+(?:o\s+|a\s+)?(parabens|estrelinha|brilha brilha estrelinha|ode a alegria|alegria|jingle bells)(?:\s+(?:a\s+voce))?\s+no\s+piano/) || n.match(/^(?:no\s+piano[,\s]+)?toca\w*\s+(parabens a voce|parabens pra voce)$/);
+  if (m) {
+    const nome = /parabens/.test(m[1]) ? "parabens" : /estrelinha/.test(m[1]) ? "estrelinha" : /alegria/.test(m[1]) ? "alegria" : "jingle bells";
+    tocarMelodia(nome);
+    return ({ parabens: "Parabéns a você", estrelinha: "Brilha, brilha, estrelinha", alegria: "Ode à alegria", "jingle bells": "Jingle Bells" })[nome] + ", no piano.";
+  }
+  if (/(?:abr|mostr|quero|liga|toca)\w*\s+(?:o\s+|um\s+)?piano|^piano$|piano\s+(?:virtual|holografico)/.test(n)) return abrirPiano();
+  if (/visualizador|modo\s+(?:dj|visualizacao)|visualiza\w*\s+(?:a\s+)?(?:musica|som)/.test(n)) return abrirVisualizador().catch(() => "Preciso do microfone para o visualizador, Pedro.");
+  m = t.match(/(?:gera|cria|faz|faça|mostra)\w*\s+(?:um\s+)?(?:qr\s*code|qrcode|código\s+qr|codigo\s+qr)\s+(?:d[aeo]s?\s+|para\s+|pra\s+|com\s+)?(.+)$/i);
+  if (m) return abrirQr(m[1].trim());
+  if (/(?:gera|cria|faz)\w*\s+(?:um\s+)?(?:qr\s*code|qrcode|codigo\s+qr)$/.test(n)) return 'De quê, Pedro? Diga, por exemplo, "gera um QR code do meu Instagram" ou "QR code de https://…".';
+  if (/(?:para|pare|encerra|termina)\w*\s+(?:de\s+)?(?:gravar|a\s+gravacao\s+d)\w*\s+(?:a\s+)?tela/.test(n)) return pararGravacaoTela() ? "Parando. O vídeo vai para os downloads." : "Não estou gravando a tela, Pedro.";
+  if (/(?:grava|gravar|filma)\w*\s+(?:a\s+)?(?:minha\s+)?tela|gravador\s+de\s+tela/.test(n)) return abrirGravadorTela();
+
+  // área de transferência
+  if (/(?:le|leia|ler|fala)\s+(?:o\s+que\s+(?:eu\s+)?copiei|(?:o\s+)?(?:texto\s+)?copiado|a\s+area\s+de\s+transferencia)/.test(n)) {
+    return lerCopiado().then((txt) => (txt === null ? "O Chrome não deixou ler a área de transferência. Clique em Permitir quando ele perguntar, Pedro." : !txt ? "Não tem nada copiado, Pedro." : txt.slice(0, 1500)));
+  }
+  if (/traduz\w*\s+(?:o\s+que\s+(?:eu\s+)?copiei|(?:o\s+)?(?:texto\s+)?copiado)/.test(n)) {
+    return lerCopiado().then((txt) => {
+      if (!txt) return "Não consegui pegar o texto copiado, Pedro.";
+      const paraIngles = /para\s+(?:o\s+)?ingles/.test(n);
+      return traduzir(txt.slice(0, 480), paraIngles ? "en" : "pt-BR").then((r) => (paraIngles ? "Em inglês: " : "Tradução: ") + r);
+    }).catch(() => "Não consegui traduzir agora, Pedro.");
+  }
+  if (/(?:conta|quantas)\w*\s+(?:as\s+)?palavras\s+(?:tem\s+)?(?:(?:do|no|o)\s+)?(?:que\s+(?:eu\s+)?copiei|copiad|texto\s+copiado)/.test(n)) {
+    return lerCopiado().then((txt) => {
+      if (!txt) return "Não consegui pegar o texto copiado, Pedro.";
+      const p = txt.split(/\s+/).filter(Boolean).length;
+      return `O texto copiado tem ${p} ${p === 1 ? "palavra" : "palavras"} e ${txt.length} caracteres. Dá para ler em ${Math.max(1, Math.round(p / 200)) === 1 ? "cerca de um minuto" : "uns " + Math.round(p / 200) + " minutos"}.`;
+    });
+  }
+  m = t.match(/leitura\s+r[aá]pida(?:\s+(?:d[eo]|com)\s+|:\s*)(.+)$/i);
+  if (m && !/copiei|copiado/i.test(m[1])) return abrirLeituraRapida(m[1]);
+  if (/leitura\s+rapida/.test(n)) return lerCopiado().then((txt) => (txt ? abrirLeituraRapida(txt) : 'Copie um texto e diga "leitura rápida", ou diga "leitura rápida: seu texto".'));
+
+  // dados ao vivo
+  if (/fase\s+da\s+lua|como\s+(?:esta|ta)\s+a\s+lua|(?:quando|que\s+dia)\s+(?:e|vai\s+ser|sera)\s+a\s+(?:proxima\s+)?lua\s+(?:cheia|nova)|lua\s+de\s+hoje/.test(n)) {
+    const f = faseDaLua(), dia = (d) => d.toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
+    mostrarHolograma("lua");
+    if (/lua\s+nova/.test(n)) return `A próxima lua nova é em ${dia(f.nova)}.`;
+    if (/lua\s+cheia/.test(n)) return `A próxima lua cheia é em ${dia(f.cheia)}.`;
+    return `Hoje é ${f.nome}, com ${f.luz}% iluminada. A próxima lua cheia é em ${dia(f.cheia)}.`;
+  }
+  if (/estacao\s+espacial|\biss\b/.test(n) && /onde|cade|posicao|localiza|mostra|rastreia/.test(n)) return ondeEstaIss().catch(() => "Não consegui localizar a estação agora, Pedro.");
+  if (/terremoto|sismo|abalo\s+sismico/.test(n)) return terremotos().catch(() => "Não consegui os dados de terremotos agora, Pedro.");
+  if (/aconteceu\s+(?:neste|nesse|hoje|num)\s*(?:dia)?|neste\s+dia\s+na\s+historia|fato\s+historico\s+de\s+hoje|o\s+que\s+aconteceu\s+hoje\s+na\s+historia/.test(n)) return aconteceuHoje().catch(() => "Não consegui a história de hoje agora, Pedro.");
+  if (/qualidade\s+do\s+ar|poluicao|indice\s+uv|raios?\s+uv|preciso\s+de\s+protetor/.test(n)) {
+    const mc = t.match(/\b(?:em|de|no|na)\s+([A-ZÀ-Ú][\wÀ-ú'-]*(?:\s+[A-ZÀ-Ú][\wÀ-ú'-]*)*)\s*\??$/);
+    const cidade = (mc && mc[1]) || ler("jarvis.cidade", "");
+    if (!cidade) return 'De qual cidade, Pedro? Diga "minha cidade é…" e eu guardo.';
+    return qualidadeDoAr(cidade).catch(() => "Não consegui a qualidade do ar agora, Pedro.");
+  }
+  if (/(?:testa|teste|mede|velocidade)\w*\s+(?:d?a\s+)?(?:minha\s+)?(?:internet|conexao|wi-?fi)|teste\s+de\s+velocidade|minha\s+internet\s+(?:esta|ta)\s+(?:rapida|lenta|boa)/.test(n)) return testarInternet().catch(() => "Não consegui testar a internet agora, Pedro.");
+
+  // frases, conselhos, decisões
+  if (/frase\s+(?:motivacional|de\s+motivacao|do\s+dia|inspiradora)|me\s+motiva|preciso\s+de\s+motivacao/.test(n)) return FRASES[Math.floor(Math.random() * FRASES.length)];
+  if (/(?:me\s+)?(?:da|de|dá)\s+um\s+conselho|algum\s+conselho|conselho\s+do\s+dia/.test(n)) return CONSELHOS[Math.floor(Math.random() * CONSELHOS.length)];
+  m = t.match(/(?:decide|escolhe|escolha|decida)\s+(?:para|pra|por)\s+mim[:,]?\s+(.+)$/i) || t.match(/^(?:o\s+que\s+(?:é\s+)?melhor|qual\s+(?:é\s+)?melhor)[:,]?\s+(.+\s+ou\s+.+?)\??$/i);
+  if (m) {
+    const ops = m[1].split(/\s*,\s*|\s+ou\s+/i).map((s) => s.replace(/[?.!]+$/, "").trim()).filter(Boolean);
+    if (ops.length > 1) { mostrarHolograma("dado"); return `Escolhi: ${ops[Math.floor(Math.random() * ops.length)]}.`; }
+  }
+  m = n.match(/(?:rola|joga)\w*\s+(\d{1,2})?\s*d\s*(\d{1,3})(?:\s*\+\s*(\d+))?/);
+  if (m) {
+    const qtd = Math.min(20, Number(m[1] || 1)), lados = Math.max(2, Number(m[2])), soma = Number(m[3] || 0);
+    const r = Array.from({ length: qtd }, () => 1 + Math.floor(Math.random() * lados));
+    const total = r.reduce((a, b) => a + b, 0) + soma;
+    mostrarHolograma("dado");
+    return qtd === 1 && !soma ? `Deu ${total}.` : `Deu ${r.join(", ")}${soma ? " mais " + soma : ""}. Total ${total}.`;
+  }
+  m = n.match(/^(?:a\s+)?tabuada\s+do\s+(\d{1,3})$|^(?:me\s+(?:da|mostra)\s+a\s+)tabuada\s+do\s+(\d{1,3})$/);
+  if (m) {
+    const k = Number(m[1] || m[2]);
+    mostrarHologramaDeTexto("TABUADA DO " + k, Array.from({ length: 10 }, (_, i) => `› ${k} x ${i + 1} = ${k * (i + 1)}`));
+    return `Tabuada do ${k} no painel. Por exemplo: ${k} vezes 7 é ${k * 7}.`;
+  }
+  m = t.match(/^solet\w+\s+(?:a\s+palavra\s+)?["']?([\wÀ-ú-]{1,30})["']?\.?$/i);
+  if (m) return [...m[1].toUpperCase()].join(", ") + ".";
+
+  return "";
+}
+
 // Comandos extras: devolve texto, uma Promise de texto (internet) ou "".
 function comandoExtra(t, n) {
   let m;
-  const mais = comandoSequencias(t, n) || comandoMais(t, n) || comandoLote3(t, n) || comandoLote4(t, n) || comandoLote5(t, n);
+  const mais = comandoLote7(t, n) || comandoSequencias(t, n) || comandoMais(t, n) || comandoLote3(t, n) || comandoLote4(t, n) || comandoLote5(t, n);
   if (mais) return mais;
 
   if (/^(?:o que (?:voce|vc) (?:sabe|consegue) fazer|ajuda|quais (?:sao )?(?:as )?(?:suas )?(?:funcoes|comandos)|me ajuda com os comandos)/.test(n)) {

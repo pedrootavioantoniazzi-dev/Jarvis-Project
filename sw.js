@@ -26,7 +26,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   // arquivos com versão fixa nas CDNs (Three.js, motor da voz): do cache quando já baixados
-  if (url.hostname === "cdn.jsdelivr.net" || url.hostname === "cdnjs.cloudflare.com") {
+  if ((url.hostname === "cdn.jsdelivr.net" || url.hostname === "cdnjs.cloudflare.com") && !url.search) {
     e.respondWith(caches.open(CACHE_CDN).then((c) => c.match(e.request).then((r) => r || fetch(e.request).then((res) => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
   }
 });
