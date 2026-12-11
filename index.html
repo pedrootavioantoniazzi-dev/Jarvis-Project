@@ -47,6 +47,9 @@
 
   canvas#hud { position: fixed; inset: 0; width: 100%; height: 100%; cursor: pointer; }
 
+  /* Modo noite: tudo mais apagado */
+  body.noite { filter: brightness(0.62) saturate(0.85); }
+
   /* Espelho holográfico: a câmera com cara de holograma */
   .espelho { position: fixed; right: 24px; bottom: 110px; z-index: 30; width: min(340px, 45vw); aspect-ratio: 4 / 3; border: 1px solid var(--ciano); box-shadow: 0 0 24px var(--ciano-fraco); overflow: hidden; background: #000; }
   .espelho[hidden] { display: none; }
@@ -353,6 +356,7 @@
     <div class="vr-botoes">
       <button type="button" id="vr-oculos" hidden>ÓCULOS VR</button>
       <button type="button" id="vr-ar" hidden>NO MEU QUARTO (AR)</button>
+      <button type="button" id="vr-cenario">CENÁRIO: SALA</button>
       <button type="button" id="vr-cardboard">CELULAR (CARDBOARD)</button>
       <button type="button" id="vr-sair">SAIR</button>
     </div>
@@ -2248,7 +2252,7 @@ const PERSONA = [
   "Exemplo: o usuário diz 'me mostra um átomo em 3D' e você responde 'Projetando um átomo, Pedro. [HOLOGRAMA: atomo]'. Nunca diga que fez algo dessas coisas sem colocar a marcação.",
   "Mesmo sem o usuário pedir, quando o assunto da conversa combinar com uma das formas (espaço e planetas, química e átomos, genética e DNA, coração, pedras preciosas, Egito e pirâmides), coloque a marcação do holograma no fim da resposta para ilustrar.",
   "Se o usuário pedir para você desligar, dormir ou ficar em espera, despeça-se em uma frase e termine com [DESLIGAR].",
-  "O painel também resolve sozinho, sem você: lembretes e alarmes, cronômetro, contas, previsão do tempo, cotação de moedas, resumos da Wikipedia, tradução, sons ambientes, afinador, metrônomo, gravador de áudio, lembretes repetidos, contagem regressiva, quiz, pedra-papel-tesoura, diagnóstico, espelho pela câmera, sala de realidade virtual, lista de compras, compromissos na agenda, jogo de adivinhação, fusos horários, previsão da semana, IMC, divisão de conta, cores do painel, sorteios, contagem de dias, conversão de unidades, notas, modo foco, respiração guiada, senhas e tocar música no YouTube. Se o usuário perguntar algo disso e chegar até você, explique como pedir (ex.: 'me lembra em 10 minutos de…', 'como está o tempo em Curitiba', 'quanto está o dólar').",
+  "O painel também resolve sozinho, sem você: lembretes e alarmes, cronômetro, contas, previsão do tempo, cotação de moedas, resumos da Wikipedia, tradução, texto em holograma, listas de qualquer coisa, código Morse, desafio de matemática, sorteios, dia da semana de datas, guarda-chuva, criptomoedas, feriados, CEP, DDD, modo festa, modo noite, sons ambientes, afinador, metrônomo, gravador de áudio, lembretes repetidos, contagem regressiva, quiz, pedra-papel-tesoura, diagnóstico, espelho pela câmera, sala de realidade virtual, lista de compras, compromissos na agenda, jogo de adivinhação, fusos horários, previsão da semana, IMC, divisão de conta, cores do painel, sorteios, contagem de dias, conversão de unidades, notas, modo foco, respiração guiada, senhas e tocar música no YouTube. Se o usuário perguntar algo disso e chegar até você, explique como pedir (ex.: 'me lembra em 10 minutos de…', 'como está o tempo em Curitiba', 'quanto está o dólar').",
   "Você não lê mensagens nem o feed do Instagram.",
   "Você não tem acesso à internet: se perguntarem notícias, clima ou preços de hoje, diga que não consegue ver isso daqui.",
   "Nunca invente fatos. Se não souber, diga que não sabe.",
@@ -3555,6 +3559,9 @@ function comandoLocal(texto) {
     return "Até logo, Pedro. Bata duas palmas quando precisar de mim.";
   }
 
+  const emTexto3D = comandoTexto3D(t, n);
+  if (emTexto3D) return emTexto3D;
+
   // realidade virtual
   if (/(?:sai\w*|fech\w*|deslig\w*|tir\w*)\s+(?:d[aeo]\s+)?(?:realidade virtual|modo vr|\bvr\b|sala holografica)/.test(n)) {
     fecharVR();
@@ -3600,7 +3607,12 @@ function comandoLocal(texto) {
       mostrarHolograma(chave);
       return `Projetando ${FALA_FORMA[chave]}, Pedro.`;
     }
-    return `Ainda não sei projetar isso, Pedro. Tenho ${Object.keys(FORMAS).length} hologramas, por exemplo: planeta, buraco negro, DNA, cérebro, carro, avião, cidade, relógio, robô, tesserato. Peça "quais hologramas você sabe" para ver todos.`;
+    const assunto = t.match(/(?:h?olo\s?grama\w*|projet\w+|em\s+3\s?d)\s+(?:de\s+|do\s+|da\s+|dos\s+|das\s+)?(?:um\s+|uma\s+|o\s+|a\s+)?(.{1,24})$/i);
+    if (assunto && !/^(?:surpresa|qualquer)/i.test(assunto[1])) {
+      mostrarTexto3D(assunto[1]);
+      return `Ainda não tenho o modelo de ${assunto[1]}, Pedro, então escrevi em holograma. Tenho ${Object.keys(FORMAS).length} formas: peça "quais hologramas você sabe" para ver todas.`;
+    }
+    return `Tenho ${Object.keys(FORMAS).length} hologramas, Pedro. Peça "quais hologramas você sabe" para ver todos.`;
   }
 
   // pesquisas e sites (o texto da busca mantém os acentos)
@@ -5406,10 +5418,13 @@ function desenharHolograma(t, cx, cy, R, dpr) {
   ctx.ellipse(cx, by, escala * 0.6, escala * 0.1, 0, 0, Math.PI * 2);
   ctx.stroke();
 
+  // rotação calculada uma vez por quadro (é chamada para cada ponto de cada linha)
+  const cax = Math.cos(ax), sax = Math.sin(ax), cay = Math.cos(ay), say = Math.sin(ay);
   const projetar = ([x, y, z]) => {
-    const [x2, y2, z2] = girar([[x, y, z]], ax, ay, 0)[0];
+    const y1 = y * cax - z * sax, z1 = y * sax + z * cax;
+    const x2 = x * cay + z1 * say, z2 = -x * say + z1 * cay;
     const p = 3.2 / (3.2 + z2);
-    return [cx + x2 * escala * p, hy - y2 * escala * p, z2];
+    return [cx + x2 * escala * p, hy - y1 * escala * p, z2];
   };
 
   ctx.shadowColor = rgba(cor, 0.9);
@@ -5436,12 +5451,16 @@ function desenharHolograma(t, cx, cy, R, dpr) {
     }
   }
   if (holo.pontos) {
-    const n = Math.ceil(holo.pontos.length * monta);
+    // milhares de pontos: sem o brilho (sombra), que é caro, e em 4 lotes por profundidade
+    ctx.shadowBlur = 0;
+    const n = Math.ceil(holo.pontos.length * monta), lado = 1.7 * dpr;
+    const lotes = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
     for (let i = 0; i < n; i++) {
       const [px, py, pz] = projetar(holo.pontos[i]);
-      ctx.fillStyle = rgba(cor, (0.4 + 0.5 * (1 - (pz + 1) / 2)) * alfa);
-      ctx.fillRect(px, py, 1.6 * dpr, 1.6 * dpr);
+      lotes[Math.max(0, Math.min(3, Math.floor((1 - (pz + 1) / 2) * 4)))].rect(px, py, lado, lado);
     }
+    lotes.forEach((lote, k) => { ctx.fillStyle = rgba(cor, (0.4 + 0.15 * k) * alfa); ctx.fill(lote); });
+    ctx.shadowBlur = 10 * dpr;
   }
   if (holo.eletrons) {
     holo.eletrons.forEach((rot, i) => {
@@ -5760,6 +5779,12 @@ const FUNCOES = [
   "› Contagem regressiva de 10 segundos", "› Pedra, papel e tesoura · vamos fazer um quiz",
   "› Diagnóstico do sistema · usa minha localização", "› Modo espelho (câmera) · tira uma foto",
   "› 255 em binário / hexadecimal",
+  "› Escreve PEDRO em holograma", "› Lista de filmes / presentes / o que quiser",
+  "› Converte SOS para morse", "› Desafio de matemática · sorteia entre Ana e Bia",
+  "› Que dia da semana cai o Natal · quantos anos tem quem nasceu em 1990",
+  "› Preciso de guarda-chuva hoje? · quanto está o bitcoin",
+  "› Próximos feriados · CEP 01001-000 · DDD 41",
+  "› Modo festa · modo noite · cenário espaço/cidade/oceano (no VR)",
   "› Compras: põe leite na lista de compras", "› Agenda: marca dentista amanhã às 15h",
   "› Jogo: vamos jogar adivinhação", "› Que horas são em Tóquio",
   "› Previsão da semana · que horas o sol se põe", "› IMC · divide 150 por 4",
@@ -6573,10 +6598,251 @@ function comandoLote4(t, n) {
   return "";
 }
 
+// ---------- lote 5 de funções ----------
+
+// --- texto em holograma 3D (nuvem de pontos tirada das letras desenhadas) ---
+function pontosDoTexto(texto) {
+  const c = document.createElement("canvas");
+  c.width = 1000; c.height = 220;
+  const x = c.getContext("2d");
+  let tam = 150;
+  do { x.font = `900 ${tam}px Arial, Helvetica, sans-serif`; tam -= 6; } while (x.measureText(texto).width > 960 && tam > 30);
+  x.fillStyle = "#fff";
+  x.textAlign = "center";
+  x.textBaseline = "middle";
+  x.fillText(texto, 500, 115);
+  const img = x.getImageData(0, 0, c.width, c.height).data;
+  const pontos = [], passo = Math.max(3, Math.round(tam / 26));
+  for (let py = 0; py < c.height; py += passo) for (let px = 0; px < c.width; px += passo) {
+    if (img[(py * c.width + px) * 4 + 3] < 128) continue;
+    const X = (px - 500) / 400, Y = -(py - 110) / 400;
+    pontos.push([X, Y, 0.06], [X, Y, -0.06]);
+  }
+  return pontos;
+}
+function mostrarTexto3D(texto) {
+  const t2 = texto.trim().slice(0, 18).toUpperCase();
+  holo = { linhas: [], pontos: pontosDoTexto(t2), nome: t2, chave: null, inicio: performance.now(), ate: performance.now() + 45000, yaw: 0, pitch: 0, vx: 0, vy: 0, zoom: 1, soltouEm: 0 };
+}
+
+// --- listas de qualquer coisa ("lista de filmes", "lista de presentes"…) ---
+const CHAVE_LISTAS = "jarvis.listas";
+let listas = (() => { try { return JSON.parse(localStorage.getItem(CHAVE_LISTAS) || "{}") || {}; } catch (e) { return {}; } })();
+function salvarListas() { gravar(CHAVE_LISTAS, JSON.stringify(listas)); }
+
+// --- código Morse ---
+const MORSE = { a: ".-", b: "-...", c: "-.-.", d: "-..", e: ".", f: "..-.", g: "--.", h: "....", i: "..", j: ".---", k: "-.-", l: ".-..", m: "--", n: "-.", o: "---", p: ".--.", q: "--.-", r: ".-.", s: "...", t: "-", u: "..-", v: "...-", w: ".--", x: "-..-", y: "-.--", z: "--..", 0: "-----", 1: ".----", 2: "..---", 3: "...--", 4: "....-", 5: ".....", 6: "-....", 7: "--...", 8: "---..", 9: "----." };
+function tocarMorse(codigo) {
+  criarAudio();
+  let t = audioCtx.currentTime + 0.1;
+  const u = 0.08;
+  for (const ch of codigo) {
+    if (ch === "." || ch === "-") {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), d = ch === "." ? u : u * 3;
+      o.frequency.value = 650;
+      g.gain.setValueAtTime(0.25, t); g.gain.setValueAtTime(0, t + d);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + d + 0.01);
+      t += d + u;
+    } else t += u * (ch === "/" ? 6 : 2);
+  }
+}
+
+// --- desafio de matemática ---
+let desafio = null;
+function novaConta() {
+  const ops = [["+", (a, b) => a + b], ["-", (a, b) => a - b], ["×", (a, b) => a * b]];
+  const [s2, f] = ops[Math.floor(Math.random() * 3)];
+  const a = 2 + Math.floor(Math.random() * (s2 === "×" ? 11 : 60)), b = 2 + Math.floor(Math.random() * (s2 === "×" ? 11 : 40));
+  desafio.resposta = f(a, b);
+  desafio.conta = `${a} ${s2} ${b}`;
+  mostrarHologramaDeTexto(`DESAFIO · ${desafio.feitas + 1} DE 5`, ["", `      ${desafio.conta} = ?`, ""]);
+  return `Quanto é ${desafio.conta.replace("×", "vezes").replace("-", "menos").replace("+", "mais")}?`;
+}
+
+// --- modo festa e modo noite ---
+let festa = null;
+function pararFesta() { if (festa) { clearInterval(festa.timer); aplicarTema(festa.temaAntes); festa = null; } }
+
+// --- datas ---
+const DIAS_SEMANA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+function dataFalada(txt) {
+  const a = txt.match(/(\d{1,2})\s+de\s+([a-z]+)(?:\s+de\s+(\d{4}))?/) || txt.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+  if (!a) return null;
+  const mes = isNaN(a[2]) ? MESES.indexOf(a[2]) + 1 : Number(a[2]);
+  if (mes < 1) return null;
+  let ano = a[3] ? Number(a[3]) : new Date().getFullYear();
+  if (ano < 100) ano += 2000;
+  return new Date(ano, mes - 1, Number(a[1]));
+}
+
+// texto em holograma: vem antes dos outros comandos de holograma
+function comandoTexto3D(t, n) {
+  const m = t.match(/^(?:jarvis[,\s]+)?(?:escreve|escreva|escrever|mostra|mostre|coloca|coloque)\s+(?:o\s+nome\s+|a\s+palavra\s+)?(.+?)\s+(?:em|no|como)\s+(?:um\s+)?h?olograma$/i) || t.match(/^(?:jarvis[,\s]+)?h?olograma\s+(?:escrito|com\s+o\s+(?:nome|texto)|da\s+palavra)\s+(.+)$/i);
+  if (m) { mostrarTexto3D(m[1].replace(/^["']|["']$/g, "")); return `Escrevi ${m[1]} em holograma, Pedro.`; }
+  if (/h?olograma\s+(?:do|com\s+o)\s+meu\s+nome/.test(n)) { mostrarTexto3D("PEDRO"); return "Seu nome em holograma, Pedro."; }
+  return "";
+}
+
+function comandoLote5(t, n) {
+  let m;
+
+
+  // listas de qualquer coisa
+  m = t.match(/^(?:adiciona|coloca|bota|poe|põe|inclui|anota)\w*\s+(.+?)\s+na\s+(?:minha\s+)?lista\s+de\s+(?!compras)(.+)$/i);
+  if (m) {
+    const nome = semAcento(m[2]).trim(), itens = m[1].split(/\s*,\s*|\s+e\s+/).map((x) => x.trim()).filter(Boolean);
+    (listas[nome] = listas[nome] || []).push(...itens);
+    salvarListas();
+    return itens.length === 1 ? `${itens[0]} na lista de ${m[2]}.` : `Coloquei ${itens.length} itens na lista de ${m[2]}.`;
+  }
+  m = n.match(/(?:le|leia|mostra|qual|quais|o que tem)\w*\s+(?:e\s+|tem\s+)?(?:na\s+|a\s+)?(?:minha\s+)?lista\s+de\s+(?!compras)(.+)$/);
+  if (m && listas[m[1].trim()]) {
+    const l = listas[m[1].trim()];
+    if (!l.length) return `A lista de ${m[1]} está vazia.`;
+    mostrarHologramaDeTexto("LISTA DE " + m[1].toUpperCase(), l.map((x) => "› " + x));
+    return `Na lista de ${m[1]}: ${l.join(", ")}.`;
+  }
+  m = n.match(/(?:tira|remove|apaga)\w*\s+(.+?)\s+da\s+(?:minha\s+)?lista\s+de\s+(?!compras)(.+)$/);
+  if (m && listas[m[2].trim()]) {
+    const l = listas[m[2].trim()], i = l.findIndex((x) => semAcento(x).includes(m[1].trim()));
+    if (i >= 0) { const [saiu] = l.splice(i, 1); salvarListas(); return `Tirei ${saiu} da lista.`; }
+  }
+  m = n.match(/(?:limpa|apaga|esvazia)\w*\s+(?:a\s+)?(?:minha\s+)?lista\s+de\s+(?!compras)(.+)$/);
+  if (m && listas[m[1].trim()]) { delete listas[m[1].trim()]; salvarListas(); return `Lista de ${m[1]} apagada.`; }
+  if (/quais\s+(?:sao\s+)?(?:as\s+)?(?:minhas\s+)?listas/.test(n)) {
+    const nomes = Object.keys(listas);
+    return nomes.length ? `Suas listas: compras, ${nomes.join(", ")}.` : "Você só tem a lista de compras, Pedro.";
+  }
+
+  // código Morse
+  m = t.match(/(?:converte|traduz|escreve|fala)\w*\s+(.+?)\s+(?:em|para|pra)\s+(?:o\s+)?(?:codigo\s+)?morse$/i) || t.match(/^morse\s+(?:de\s+)?(.+)$/i);
+  if (m) {
+    const codigo = semAcento(m[1]).split(/\s+/).map((p2) => [...p2].map((c) => MORSE[c] || "").filter(Boolean).join(" ")).join(" / ");
+    tocarMorse(codigo);
+    mostrarHologramaDeTexto("MORSE · " + m[1].toUpperCase().slice(0, 20), ["› " + codigo]);
+    return `Em Morse: ${codigo}. Tocando agora.`;
+  }
+
+  // desafio de matemática
+  if (/desafio\s+de\s+matematica|me\s+(?:da|dá|faz)\s+uma\s+conta|treinar?\s+(?:a\s+)?tabuada|jogo\s+de\s+contas/.test(n)) { desafio = { feitas: 0, acertos: 0 }; return "Cinco contas, Pedro. " + novaConta(); }
+  if (desafio) {
+    m = n.match(/^(?:e\s+|da\s+|é\s+)?(-?\d+)$/);
+    if (m) {
+      const certo = Number(m[1]) === desafio.resposta;
+      if (certo) desafio.acertos++;
+      desafio.feitas++;
+      const r = certo ? "Certo!" : `Não, ${desafio.conta.replace("×", "x")} dá ${desafio.resposta}.`;
+      if (desafio.feitas >= 5) { const k = desafio.acertos; desafio = null; if (k === 5) mostrarHolograma("trofeu"); return `${r} Fim: ${k} de 5.${k === 5 ? " Perfeito!" : ""}`; }
+      return `${r} ${novaConta()}`;
+    }
+    if (/chega|desisto|para o desafio/.test(n)) { desafio = null; return "Desafio encerrado."; }
+  }
+
+  // sorteio de nomes: "sorteia entre Ana, Bruno e Carla"
+  m = t.match(/^(?:sorteia|sorteie|escolhe|escolha)\s+(?:um\s+nome\s+|alguem\s+|alguém\s+)?entre\s+(.+)$/i);
+  if (m) {
+    const nomes = m[1].split(/\s*,\s*|\s+e\s+|\s+ou\s+/).map((x) => x.trim()).filter(Boolean);
+    if (nomes.length >= 2) return `Sorteei: ${nomes[Math.floor(Math.random() * nomes.length)]}.`;
+  }
+
+  // dia da semana de uma data
+  m = n.match(/(?:que|qual)\s+dia\s+da\s+semana\s+(?:cai|caiu|e|foi|sera|vai\s+ser)\s+(?:o\s+(?:dia\s+)?)?(.+)$/);
+  if (m) {
+    const fixa = DATAS_FIXAS.find(([re]) => re.test(m[1]));
+    const d = fixa ? new Date(new Date().getFullYear(), fixa[1] - 1, fixa[2]) : dataFalada(m[1]);
+    if (d) return `${d.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" })} ${d < new Date() ? "caiu" : "cai"} num${DIAS_SEMANA[d.getDay()].startsWith("s") && d.getDay() === 6 ? "" : "a"} ${DIAS_SEMANA[d.getDay()]}.`.replace("numa sábado", "num sábado").replace("numa domingo", "num domingo");
+  }
+
+  // idade
+  m = n.match(/quantos\s+anos\s+(?:tem|teria)\s+quem\s+nasceu\s+em\s+(?:(\d{1,2})\s+de\s+[a-z]+\s+de\s+)?(\d{4})/) || n.match(/(?:idade|anos)\s+de\s+quem\s+nasceu\s+em\s+(\d{4})/);
+  if (m) {
+    const ano = Number(m[2] || m[1]);
+    const idade = new Date().getFullYear() - ano;
+    return `Quem nasceu em ${ano} tem ${idade - 1} ou ${idade} anos, dependendo se já fez aniversário este ano.`;
+  }
+
+  // modo festa e modo noite
+  if (/modo\s+festa|hora\s+da\s+festa|vamos\s+festejar/.test(n)) {
+    pararFesta();
+    const nomes = Object.keys(TEMAS);
+    let i = 0;
+    festa = { temaAntes: tema, timer: setInterval(() => { aplicarTema(nomes[i++ % nomes.length]); }, 700) };
+    iniciarDesfile();
+    return 'Modo festa ligado! Diga "acabou a festa" para parar.';
+  }
+  if (/acabou\s+a\s+festa|para\s+a\s+festa|desliga\s+(?:o\s+)?modo\s+festa/.test(n)) { pararFesta(); fecharHolograma(); return "Festa encerrada."; }
+  if (/modo\s+noite|modo\s+noturno|diminui\w*\s+(?:o\s+)?brilho/.test(n)) { document.body.classList.add("noite"); gravar("jarvis.noite", "1"); return "Modo noite: brilho reduzido."; }
+  if (/modo\s+dia|aumenta\w*\s+(?:o\s+)?brilho|tira\s+(?:o\s+)?modo\s+noite/.test(n)) { document.body.classList.remove("noite"); gravar("jarvis.noite", "0"); return "Modo dia: brilho normal."; }
+
+  // guarda-chuva
+  if (/(?:preciso|devo|vou\s+precisar)\s+(?:de\s+|levar\s+(?:o\s+)?)?guarda.?chuva|vai\s+chover\s+hoje/.test(n)) {
+    const cidade = ler("jarvis.cidade", "");
+    if (!cidade) return 'De qual cidade, Pedro? Diga "minha cidade é Curitiba" ou "usa minha localização".';
+    return localDaCidade(cidade).then(async (l) => {
+      const p2 = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${l.latitude}&longitude=${l.longitude}&daily=precipitation_probability_max&timezone=auto&forecast_days=1`)).json();
+      const c = p2.daily.precipitation_probability_max[0];
+      mostrarHolograma(c >= 50 ? "guardachuva" : "sol");
+      return c >= 60 ? `Leve sim, Pedro: ${c}% de chance de chuva hoje.` : c >= 30 ? `Talvez: ${c}% de chance de chuva. Um guarda-chuva pequeno não faz mal.` : `Pode deixar em casa: só ${c}% de chance de chuva.`;
+    }).catch(() => "Não consegui ver a previsão agora.");
+  }
+
+  // criptomoedas (CoinGecko, sem chave)
+  m = n.match(/(?:quanto|cotacao|preco|valor)\w*\s+.*?\b(bitcoin|btc|ethereum|eth|solana|dogecoin|doge|cardano|litecoin)\b/);
+  if (m) {
+    const id = { btc: "bitcoin", eth: "ethereum", doge: "dogecoin" }[m[1]] || m[1];
+    mostrarHolograma("moeda");
+    return fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${id}&vs_currencies=brl,usd&include_24hr_change=true`).then((r) => r.json()).then((j) => {
+      const v = j[id];
+      if (!v) throw new Error("sem preço");
+      const var24 = v.brl_24h_change != null ? `, ${v.brl_24h_change >= 0 ? "subiu" : "caiu"} ${Math.abs(v.brl_24h_change).toFixed(1).replace(".", ",")}% em 24 horas` : "";
+      return `Um ${id} está valendo ${v.brl.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}${var24}.`;
+    }).catch(() => "Não consegui a cotação agora, Pedro.");
+  }
+
+  // Brasil: feriados, CEP e DDD (BrasilAPI, sem chave)
+  if (/(?:proximo|proximos|quais\s+(?:sao\s+)?os)\s+feriados?|feriados?\s+(?:deste|do)\s+ano/.test(n)) {
+    const ano = new Date().getFullYear();
+    return Promise.all([ano, ano + 1].map((a) => fetch(`https://brasilapi.com.br/api/feriados/v1/${a}`).then((r) => r.json()))).then(([a1, a2]) => {
+      const hoje = new Date().toISOString().slice(0, 10);
+      const prox = [...a1, ...a2].filter((f) => f.date >= hoje).slice(0, 5);
+      const fala = prox.map((f) => `${new Date(f.date + "T12:00").toLocaleDateString("pt-BR", { day: "numeric", month: "long", weekday: "short" })}: ${f.name}`);
+      mostrarHologramaDeTexto("PRÓXIMOS FERIADOS", fala.map((x) => "› " + x));
+      return `O próximo feriado é ${fala[0]}. Os outros estão no painel.`;
+    }).catch(() => "Não consegui ver os feriados agora.");
+  }
+  m = n.match(/cep\s*(\d{5})-?\s*(\d{3})/);
+  if (m) {
+    return fetch(`https://brasilapi.com.br/api/cep/v1/${m[1]}${m[2]}`).then((r) => r.json()).then((j) => {
+      if (!j.city) throw new Error("cep");
+      mostrarHolograma("pino");
+      return `O CEP ${m[1]}-${m[2]} é ${j.street ? j.street + ", " : ""}${j.neighborhood ? j.neighborhood + ", " : ""}${j.city}, ${j.state}.`;
+    }).catch(() => "Não encontrei esse CEP, Pedro.");
+  }
+  m = n.match(/\bddd\s*(\d{2})\b/);
+  if (m) {
+    return fetch(`https://brasilapi.com.br/api/ddd/v1/${m[1]}`).then((r) => r.json()).then((j) => {
+      if (!j.state) throw new Error("ddd");
+      const cidades = (j.cities || []).slice(0, 4).map((c) => c.charAt(0) + c.slice(1).toLowerCase());
+      return `O DDD ${m[1]} é de ${j.state}${cidades.length ? ", cidades como " + cidades.join(", ") : ""}.`;
+    }).catch(() => "Não encontrei esse DDD.");
+  }
+
+  // cenários da sala de realidade virtual
+  m = n.match(/(?:muda|troca|coloca|vai\s+para)\w*\s+(?:o\s+)?(?:cenario|ambiente)\s+(?:para|pra|de)?\s*(?:o\s+|a\s+)?(sala|espaco|cidade|oceano|mar)/);
+  if (m) {
+    if (!VR.ativo || !VR.cenario) return 'Entre na realidade virtual primeiro: diga "entra na realidade virtual".';
+    VR.cenario(m[1] === "mar" ? "oceano" : m[1]);
+    return `Cenário: ${m[1]}.`;
+  }
+
+  return "";
+}
+
 // Comandos extras: devolve texto, uma Promise de texto (internet) ou "".
 function comandoExtra(t, n) {
   let m;
-  const mais = comandoMais(t, n) || comandoLote3(t, n) || comandoLote4(t, n);
+  const mais = comandoMais(t, n) || comandoLote3(t, n) || comandoLote4(t, n) || comandoLote5(t, n);
   if (mais) return mais;
 
   if (/^(?:o que (?:voce|vc) (?:sabe|consegue) fazer|ajuda|quais (?:sao )?(?:as )?(?:suas )?(?:funcoes|comandos)|me ajuda com os comandos)/.test(n)) {
@@ -7107,6 +7373,54 @@ async function abrirVR() {
   $("vr-oculos").onclick = () => entrarXR("immersive-vr");
   $("vr-ar").onclick = () => entrarXR("immersive-ar");
 
+  // cenários: sala (padrão), espaço, cidade e oceano
+  let cenarioAtual = "sala";
+  const grupoEspaco = new T.Group(), grupoCidade = new T.Group(), grupoOceano = new T.Group();
+  grupoEspaco.visible = grupoCidade.visible = grupoOceano.visible = false;
+  cena.add(grupoEspaco, grupoCidade, grupoOceano);
+  const orbitas = [];
+  [["sol", 0, 3.5, 0, 6], ["terra", 7, 1.2, 0.3, 4], ["lua", 9, 0.5, 0.9, 5], ["planeta", 12, 1.6, 0.15, 3], ["planeta", 16, 1.3, 0.08, 7], ["esfera", 20, 1.0, 0.05, 2]].forEach(([forma, raioO, esc, vel, alt]) => {
+    const o = objetoDaForma(forma, esc);
+    grupoEspaco.add(o);
+    orbitas.push({ o, raioO, vel, alt, fase: Math.random() * 6.3 });
+  });
+  const orbLinhas = [7, 12, 16, 20].map((r) => { const l = new T.Mesh(new T.RingGeometry(r - 0.02, r + 0.02, 160), new T.MeshBasicMaterial({ ...aditivo(0.25), side: T.DoubleSide })); l.rotation.x = -Math.PI / 2; l.position.set(0, 4, -26); return l; });
+  grupoEspaco.add(...orbLinhas);
+  for (const [x, z, giro] of [[0, -16, 0], [16, 0, -Math.PI / 2], [-16, 0, Math.PI / 2], [0, 16, Math.PI], [12, -12, -0.8], [-12, -12, 0.8]]) {
+    const c = objetoDaForma("cidade", 6);
+    c.position.set(x, 3.4, z);
+    c.rotation.y = giro;
+    grupoCidade.add(c);
+  }
+  const N = 40, tamanho = 40, posOceano = new Float32Array(N * (N - 1) * 2 * 2 * 3);
+  const geoOceano = new T.BufferGeometry();
+  geoOceano.setAttribute("position", new T.BufferAttribute(posOceano, 3));
+  grupoOceano.add(new T.LineSegments(geoOceano, new T.LineBasicMaterial(aditivo(0.45))));
+  const atualizarOceano = (t) => {
+    let k = 0;
+    const alt = (x, z) => 0.25 * Math.sin(x * 0.5 + t / 900) + 0.18 * Math.cos(z * 0.6 + t / 1300) - 0.3;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N - 1; j++) {
+      const x = -tamanho / 2 + (i * tamanho) / (N - 1), z1 = -tamanho / 2 + (j * tamanho) / (N - 1), z2 = -tamanho / 2 + ((j + 1) * tamanho) / (N - 1);
+      posOceano.set([x, alt(x, z1), z1, x, alt(x, z2), z2], k); k += 6;
+      posOceano.set([z1, alt(z1, x), x, z2, alt(z2, x), x], k); k += 6;
+    }
+    geoOceano.attributes.position.needsUpdate = true;
+  };
+  const NOMES_CENARIO = ["sala", "espaco", "cidade", "oceano"];
+  const trocarCenario = (nome) => {
+    cenarioAtual = NOMES_CENARIO.includes(nome) ? nome : "sala";
+    grupoEspaco.visible = cenarioAtual === "espaco";
+    grupoCidade.visible = cenarioAtual === "cidade";
+    grupoOceano.visible = cenarioAtual === "oceano";
+    chao.visible = cenarioAtual === "sala" || cenarioAtual === "cidade";
+    if (!sessao || cena.background) cena.fog = new T.FogExp2(cenarioAtual === "oceano" ? 0x021428 : 0x02060c, cenarioAtual === "espaco" ? 0.012 : cenarioAtual === "cidade" ? 0.025 : 0.055);
+    if (cena.background) cena.background.set(cenarioAtual === "oceano" ? 0x021428 : 0x02060c);
+    estrelas.scale.setScalar(cenarioAtual === "espaco" ? 2.2 : 1);
+    $("vr-cenario").textContent = "CENÁRIO: " + ({ sala: "SALA", espaco: "ESPAÇO", cidade: "CIDADE", oceano: "OCEANO" })[cenarioAtual];
+  };
+  $("vr-cenario").onclick = () => trocarCenario(NOMES_CENARIO[(NOMES_CENARIO.indexOf(cenarioAtual) + 1) % NOMES_CENARIO.length]);
+  trocarCenario("sala");
+
   // laço de desenho
   const relogio3d = new T.Clock();
   let alvoOlhado = null, olhandoDesde = 0;
@@ -7120,7 +7434,8 @@ async function abrirVR() {
     const pulso = 1 + (estado === "speaking" ? nivel * 0.6 : estado === "listening" ? Math.min(0.6, micNivel * 6) : 0.08 * Math.sin(t / 700));
     brilho.scale.set(1.1 * pulso, 1.1 * pulso, 1);
     estrelas.rotation.y += dt * 0.01;
-    if (objCentro) { objCentro.rotation.y += dt * 0.5; atualizarAnimadas(objCentro, t); }
+    // formas giram; painéis de texto ficam sempre virados para você
+    if (objCentro && !objCentro.userData.canvas) { objCentro.rotation.y += dt * 0.5; atualizarAnimadas(objCentro, t); }
     carrossel.children.forEach((item) => { if (item.children[0] && item.children[0].isGroup) { item.children[0].rotation.y += dt * 0.6; atualizarAnimadas(item.children[0], t); } });
 
     if (!renderer.xr.isPresenting) {
@@ -7156,6 +7471,9 @@ async function abrirVR() {
       mira.visible = carga.visible = false;
     }
 
+    if (cenarioAtual === "espaco") orbitas.forEach((q) => { const a = q.fase + (t / 1000) * q.vel * 0.3; q.o.position.set(Math.cos(a) * q.raioO, q.alt + 1, -26 + Math.sin(a) * q.raioO); q.o.rotation.y += dt * 0.2; });
+    if (cenarioAtual === "oceano") atualizarOceano(t);
+
     if (estereo && !renderer.xr.isPresenting) estereo.render(cena, camera);
     else renderer.render(cena, camera);
   });
@@ -7175,6 +7493,7 @@ async function abrirVR() {
     renderer.dispose();
     renderer.domElement.remove();
   };
+  VR.cenario = trocarCenario;
   VR.cena = cena; VR.camera = camera; VR.alvos = alvos; VR.escolher = escolher; VR.pagina = () => pagina;
   return "Bem-vindo à sala holográfica, Pedro. Arraste para olhar em volta e clique num holograma para trazê-lo ao centro.";
 }
@@ -7184,6 +7503,7 @@ function fecharVR() {
   VR.ativo = false;
   if (VR.fechar) VR.fechar();
   VR.fechar = null;
+  VR.cenario = null;
   $("vr").hidden = true;
   document.body.classList.remove("em-vr");
 }
@@ -7415,6 +7735,7 @@ setInterval(calendario, 60 * 1000);
 desenharTarefas();
 salvarMemoria();
 aplicarTema(tema);
+if (ler("jarvis.noite", "0") === "1") document.body.classList.add("noite");
 carregarVozes();
 if (nomeVoz === PIPER && piperDisponivel()) setTimeout(() => prepararPiper().catch(() => {}), 1500);
 requestAnimationFrame(desenhar);
