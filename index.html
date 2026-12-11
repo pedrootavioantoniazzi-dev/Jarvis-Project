@@ -47,6 +47,16 @@
 
   canvas#hud { position: fixed; inset: 0; width: 100%; height: 100%; cursor: pointer; }
 
+  /* Espelho holográfico: a câmera com cara de holograma */
+  .espelho { position: fixed; right: 24px; bottom: 110px; z-index: 30; width: min(340px, 45vw); aspect-ratio: 4 / 3; border: 1px solid var(--ciano); box-shadow: 0 0 24px var(--ciano-fraco); overflow: hidden; background: #000; }
+  .espelho[hidden] { display: none; }
+  .espelho video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); filter: grayscale(1) sepia(1) hue-rotate(150deg) saturate(3.5) brightness(1.05) contrast(1.25); opacity: 0.9; }
+  .espelho-linhas { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 3px); pointer-events: none; animation: varrer 6s linear infinite; }
+  @keyframes varrer { from { background-position: 0 0; } to { background-position: 0 300px; } }
+  .espelho-titulo { position: absolute; top: 6px; left: 8px; font-size: 10px; letter-spacing: 0.3em; color: var(--ciano); text-shadow: 0 0 6px #000; }
+  .espelho button { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border: 1px solid var(--ciano-linha); background: rgba(0, 0, 0, 0.5); color: var(--ciano); cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { .espelho-linhas { animation: none; } }
+
   /* Sala holográfica em realidade virtual */
   .vr { position: fixed; inset: 0; z-index: 40; background: #02060c; }
   .vr[hidden] { display: none; }
@@ -329,6 +339,13 @@
 </form>
 
 <div class="dica">ESPAÇO: FALAR · ESC: PARAR</div>
+
+<div class="espelho" id="espelho" hidden>
+  <video autoplay playsinline muted></video>
+  <div class="espelho-linhas" aria-hidden="true"></div>
+  <span class="espelho-titulo">ESPELHO HOLOGRÁFICO</span>
+  <button type="button" id="espelho-fechar" aria-label="Fechar o espelho">✕</button>
+</div>
 
 <section class="vr" id="vr" hidden aria-label="Jarvis em realidade virtual">
   <div class="vr-barra">
@@ -2231,7 +2248,7 @@ const PERSONA = [
   "Exemplo: o usuário diz 'me mostra um átomo em 3D' e você responde 'Projetando um átomo, Pedro. [HOLOGRAMA: atomo]'. Nunca diga que fez algo dessas coisas sem colocar a marcação.",
   "Mesmo sem o usuário pedir, quando o assunto da conversa combinar com uma das formas (espaço e planetas, química e átomos, genética e DNA, coração, pedras preciosas, Egito e pirâmides), coloque a marcação do holograma no fim da resposta para ilustrar.",
   "Se o usuário pedir para você desligar, dormir ou ficar em espera, despeça-se em uma frase e termine com [DESLIGAR].",
-  "O painel também resolve sozinho, sem você: lembretes e alarmes, cronômetro, contas, previsão do tempo, cotação de moedas, resumos da Wikipedia, tradução, lista de compras, compromissos na agenda, jogo de adivinhação, fusos horários, previsão da semana, IMC, divisão de conta, cores do painel, sorteios, contagem de dias, conversão de unidades, notas, modo foco, respiração guiada, senhas e tocar música no YouTube. Se o usuário perguntar algo disso e chegar até você, explique como pedir (ex.: 'me lembra em 10 minutos de…', 'como está o tempo em Curitiba', 'quanto está o dólar').",
+  "O painel também resolve sozinho, sem você: lembretes e alarmes, cronômetro, contas, previsão do tempo, cotação de moedas, resumos da Wikipedia, tradução, sons ambientes, afinador, metrônomo, gravador de áudio, lembretes repetidos, contagem regressiva, quiz, pedra-papel-tesoura, diagnóstico, espelho pela câmera, sala de realidade virtual, lista de compras, compromissos na agenda, jogo de adivinhação, fusos horários, previsão da semana, IMC, divisão de conta, cores do painel, sorteios, contagem de dias, conversão de unidades, notas, modo foco, respiração guiada, senhas e tocar música no YouTube. Se o usuário perguntar algo disso e chegar até você, explique como pedir (ex.: 'me lembra em 10 minutos de…', 'como está o tempo em Curitiba', 'quanto está o dólar').",
   "Você não lê mensagens nem o feed do Instagram.",
   "Você não tem acesso à internet: se perguntarem notícias, clima ou preços de hoje, diga que não consegue ver isso daqui.",
   "Nunca invente fatos. Se não souber, diga que não sabe.",
@@ -5571,8 +5588,9 @@ function agendar(l) {
   // setTimeout não aguenta esperas muito longas: confere de novo a cada 6 horas
   relogiosLembrete.set(l.id, setTimeout(() => (l.quando - Date.now() > 1000 ? agendar(l) : dispararLembrete(l)), Math.min(espera, 6 * 3600 * 1000)));
 }
-function criarLembrete(quando, texto) {
+function criarLembrete(quando, texto, intervalo = 0) {
   const l = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), quando, texto };
+  if (intervalo) l.intervalo = intervalo; // repete a cada tanto (ms)
   lembretes.push(l);
   salvarLembretes();
   agendar(l);
@@ -5581,6 +5599,11 @@ function criarLembrete(quando, texto) {
 function dispararLembrete(l) {
   lembretes = lembretes.filter((x) => x.id !== l.id);
   salvarLembretes();
+  if (l.intervalo) {
+    let proxima = l.quando + l.intervalo;
+    while (proxima <= Date.now()) proxima += l.intervalo;
+    criarLembrete(proxima, l.texto, l.intervalo);
+  }
   const aviso = l.texto ? `Pedro, lembrete: ${l.texto}.` : "Pedro, o tempo acabou.";
   if (travado) {
     // passa por cima da trava: toca, mostra e fala, mas continua travado
@@ -5673,9 +5696,8 @@ function descreverTempo(c) {
   return achou ? achou[1] : "instável";
 }
 async function previsaoDoTempo(cidade, amanha) {
-  const g = await (await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name=" + encodeURIComponent(cidade))).json();
-  const lugar = g.results && g.results[0];
-  if (!lugar) return `Não encontrei a cidade ${cidade}, Pedro.`;
+  let lugar;
+  try { lugar = await localDaCidade(cidade); } catch (e) { return `Não encontrei a cidade ${cidade}, Pedro.`; }
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lugar.latitude}&longitude=${lugar.longitude}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2`;
   const p = await (await fetch(url)).json();
   const d = p.daily, k = amanha ? 1 : 0;
@@ -5732,6 +5754,12 @@ const FUNCOES = [
   "› Gera uma senha · bateria · fala mais devagar",
   "› Holograma do meu carro (sedã esportivo)",
   "› REALIDADE VIRTUAL: entra na realidade virtual (PC, Cardboard, óculos VR e AR)",
+  "› Sons: toca som de chuva / mar / floresta / lareira / espaço / ruído branco",
+  "› Afinador · metrônomo 120 · quão barulhento está",
+  "› Grava um áudio / toca o último áudio", "› Me lembra de beber água a cada 1 hora",
+  "› Contagem regressiva de 10 segundos", "› Pedra, papel e tesoura · vamos fazer um quiz",
+  "› Diagnóstico do sistema · usa minha localização", "› Modo espelho (câmera) · tira uma foto",
+  "› 255 em binário / hexadecimal",
   "› Compras: põe leite na lista de compras", "› Agenda: marca dentista amanhã às 15h",
   "› Jogo: vamos jogar adivinhação", "› Que horas são em Tóquio",
   "› Previsão da semana · que horas o sol se põe", "› IMC · divide 150 por 4",
@@ -6092,6 +6120,10 @@ function comandoLote3(t, n) {
 }
 
 async function localDaCidade(cidade) {
+  if (cidade === "__gps__") {
+    const [latitude, longitude] = JSON.parse(ler("jarvis.coords", "[0,0]"));
+    return { name: "sua localização", latitude, longitude };
+  }
   const g = await (await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name=" + encodeURIComponent(cidade))).json();
   if (!g.results || !g.results[0]) throw new Error("cidade");
   return g.results[0];
@@ -6114,10 +6146,437 @@ async function horariosDoSol(cidade) {
   return `Em ${l.name}, hoje o sol nasce às ${h(p.daily.sunrise[0])} e se põe às ${h(p.daily.sunset[0])}.`;
 }
 
+// ---------- lote 4 de funções (tudo no navegador, nada instalado no PC) ----------
+
+// --- sons ambientes gerados na hora (sem baixar nada) ---
+let somAmbiente = null; // { nome, parar }
+function ruido(tipo = "branco", segundos = 3) {
+  criarAudio();
+  const n = audioCtx.sampleRate * segundos, buf = audioCtx.createBuffer(1, n, audioCtx.sampleRate), d = buf.getChannelData(0);
+  let ultimo = 0, b0 = 0, b1 = 0, b2 = 0;
+  for (let i = 0; i < n; i++) {
+    const w = Math.random() * 2 - 1;
+    if (tipo === "marrom") { ultimo = (ultimo + 0.02 * w) / 1.02; d[i] = ultimo * 3.5; }
+    else if (tipo === "rosa") { b0 = 0.997 * b0 + w * 0.029591; b1 = 0.985 * b1 + w * 0.032534; b2 = 0.95 * b2 + w * 0.048056; d[i] = (b0 + b1 + b2 + w * 0.05) * 0.9; }
+    else d[i] = w * 0.5;
+  }
+  const fonte = audioCtx.createBufferSource();
+  fonte.buffer = buf;
+  fonte.loop = true;
+  return fonte;
+}
+function tocarAmbiente(nome) {
+  pararAmbiente();
+  criarAudio();
+  if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  const saida = audioCtx.createGain();
+  saida.gain.value = 0;
+  saida.gain.linearRampToValueAtTime(0.5, audioCtx.currentTime + 2);
+  saida.connect(audioCtx.destination);
+  const nos = [saida], timers = [];
+  const ligar = (...cadeia) => { for (let i = 0; i < cadeia.length - 1; i++) cadeia[i].connect(cadeia[i + 1]); cadeia[cadeia.length - 1].connect(saida); nos.push(...cadeia); };
+  const filtro = (tipo, f, q = 0.7) => { const x = audioCtx.createBiquadFilter(); x.type = tipo; x.frequency.value = f; x.Q.value = q; return x; };
+  const ganho = (v) => { const g = audioCtx.createGain(); g.gain.value = v; return g; };
+  const estalo = (f, dur, vol, tipo = "highpass") => {
+    const b = ruido("branco", dur), g = ganho(0), x = filtro(tipo, f);
+    const t = audioCtx.currentTime;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    b.connect(x); x.connect(g); g.connect(saida);
+    b.start(); b.stop(t + dur + 0.05);
+  };
+  if (nome === "chuva") {
+    const r = ruido("rosa"); ligar(r, filtro("highpass", 500), filtro("lowpass", 7000), ganho(0.9)); r.start();
+    timers.push(setInterval(() => { for (let i = 0; i < 3; i++) if (Math.random() < 0.7) estalo(2500 + Math.random() * 3000, 0.03, 0.15); }, 90));
+  } else if (nome === "mar") {
+    const r = ruido("marrom"), lp = filtro("lowpass", 600), onda = ganho(0.4);
+    const lfo = audioCtx.createOscillator(), prof = ganho(0.35);
+    lfo.frequency.value = 0.09; lfo.connect(prof); prof.connect(onda.gain); lfo.start();
+    ligar(r, lp, onda); r.start(); nos.push(lfo, prof);
+  } else if (nome === "floresta") {
+    const r = ruido("rosa"); ligar(r, filtro("bandpass", 1200, 0.3), ganho(0.15)); r.start();
+    timers.push(setInterval(() => {
+      if (Math.random() > 0.35) return;
+      const o = audioCtx.createOscillator(), g = ganho(0), t = audioCtx.currentTime, f = 2200 + Math.random() * 2200;
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.exponentialRampToValueAtTime(f * (1.3 + Math.random() * 0.5), t + 0.12);
+      o.frequency.exponentialRampToValueAtTime(f * 0.9, t + 0.25);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.08, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      o.connect(g); g.connect(saida); o.start(); o.stop(t + 0.3);
+    }, 400));
+  } else if (nome === "lareira") {
+    const r = ruido("marrom"); ligar(r, filtro("lowpass", 400), ganho(0.6)); r.start();
+    timers.push(setInterval(() => { if (Math.random() < 0.45) estalo(1500 + Math.random() * 4000, 0.02 + Math.random() * 0.05, 0.4 + Math.random() * 0.4); }, 120));
+  } else if (nome === "espaco") {
+    for (const f of [55, 55.4, 110.3, 82.5]) { const o = audioCtx.createOscillator(); o.type = "sawtooth"; o.frequency.value = f; ligar(o, filtro("lowpass", 300, 1.5), ganho(0.05)); o.start(); }
+  } else if (nome === "marrom" || nome === "rosa" || nome === "branco") {
+    const r = ruido(nome); ligar(r, ganho(nome === "branco" ? 0.35 : 0.8)); r.start();
+  }
+  somAmbiente = {
+    nome,
+    parar: () => {
+      timers.forEach(clearInterval);
+      const t = audioCtx.currentTime;
+      saida.gain.cancelScheduledValues(t);
+      saida.gain.setValueAtTime(saida.gain.value, t);
+      saida.gain.linearRampToValueAtTime(0, t + 0.8);
+      setTimeout(() => nos.forEach((x) => { try { x.stop && x.stop(); } catch (e) { /* já parou */ } try { x.disconnect(); } catch (e) { /* já desligado */ } }), 900);
+    },
+  };
+}
+function pararAmbiente() {
+  if (somAmbiente) { somAmbiente.parar(); somAmbiente = null; }
+}
+
+// --- metrônomo ---
+let metronomo = null;
+function ligarMetronomo(bpm) {
+  desligarMetronomo();
+  criarAudio();
+  let proximo = audioCtx.currentTime + 0.1, batida = 0;
+  const intervalo = 60 / bpm;
+  const timer = setInterval(() => {
+    while (proximo < audioCtx.currentTime + 0.12) {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = batida % 4 === 0 ? 1500 : 1000;
+      g.gain.setValueAtTime(0.4, proximo);
+      g.gain.exponentialRampToValueAtTime(0.0001, proximo + 0.05);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(proximo); o.stop(proximo + 0.06);
+      proximo += intervalo;
+      batida++;
+    }
+  }, 25);
+  metronomo = { bpm, timer };
+}
+function desligarMetronomo() {
+  if (metronomo) { clearInterval(metronomo.timer); metronomo = null; }
+}
+
+// --- afinador (microfone, detecção de nota por autocorrelação) ---
+let afinador = null;
+const NOTAS = ["dó", "dó#", "ré", "ré#", "mi", "fá", "fá#", "sol", "sol#", "lá", "lá#", "si"];
+function detectarFrequencia(buf, taxa) {
+  let rms = 0;
+  for (const v of buf) rms += v * v;
+  if (Math.sqrt(rms / buf.length) < 0.01) return -1;
+  const n = buf.length, c = new Float32Array(n);
+  for (let lag = 0; lag < n; lag++) { let s2 = 0; for (let i = 0; i < n - lag; i++) s2 += buf[i] * buf[i + lag]; c[lag] = s2; }
+  let d = 0;
+  while (d < n - 1 && c[d] > c[d + 1]) d++;
+  let melhor = -1, valor = -1;
+  for (let i = d; i < n / 2; i++) if (c[i] > valor) { valor = c[i]; melhor = i; }
+  if (melhor <= 0) return -1;
+  const x1 = c[melhor - 1] || 0, x2 = c[melhor], x3 = c[melhor + 1] || 0, a = (x1 + x3 - 2 * x2) / 2, b = (x3 - x1) / 2;
+  return taxa / (a ? melhor - b / (2 * a) : melhor);
+}
+async function ligarAfinador() {
+  desligarAfinador();
+  criarAudio();
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const fonte = audioCtx.createMediaStreamSource(stream), an = audioCtx.createAnalyser();
+  an.fftSize = 2048;
+  fonte.connect(an);
+  const buf = new Float32Array(an.fftSize);
+  mostrarHologramaDeTexto("AFINADOR", ["› Toque uma corda…"]);
+  const timer = setInterval(() => {
+    if (!holo || holo.nome !== "AFINADOR") mostrarHologramaDeTexto("AFINADOR", ["› Toque uma corda…"]);
+    an.getFloatTimeDomainData(buf);
+    const f = detectarFrequencia(buf, audioCtx.sampleRate);
+    holo.ate = performance.now() + 30000;
+    if (f < 40 || f > 2000) return;
+    const midi = 69 + 12 * Math.log2(f / 440), perto = Math.round(midi), cents = Math.round((midi - perto) * 100);
+    const nota = NOTAS[((perto % 12) + 12) % 12] + Math.floor(perto / 12 - 1);
+    const barra = "─".repeat(10 + Math.max(-10, Math.min(10, Math.round(cents / 5))));
+    holo.texto = [`› Nota: ${nota.toUpperCase()}  (${f.toFixed(1)} Hz)`, `› ${Math.abs(cents) <= 5 ? "AFINADO ✓" : cents < 0 ? "baixo: aperte " + -cents + " cents" : "alto: solte " + cents + " cents"}`, "› " + barra + "|"];
+  }, 120);
+  afinador = { stream, timer, fim: setTimeout(desligarAfinador, 5 * 60000) };
+}
+function desligarAfinador() {
+  if (!afinador) return;
+  clearInterval(afinador.timer);
+  clearTimeout(afinador.fim);
+  afinador.stream.getTracks().forEach((t) => t.stop());
+  afinador = null;
+}
+
+// --- gravador de áudio (fica guardado no navegador) ---
+let gravacao = null;
+const CHAVE_AUDIOS = "jarvis.audios";
+let audios = lerJson(CHAVE_AUDIOS);
+async function comecarGravacao() {
+  if (gravacao) return "Já estou gravando, Pedro.";
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const rec = new MediaRecorder(stream), partes = [];
+  rec.ondataavailable = (e) => { if (e.data.size) partes.push(e.data); };
+  rec.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop());
+    const blob = new Blob(partes, { type: rec.mimeType || "audio/webm" });
+    const id = "audio:" + Date.now();
+    await guardarArquivo(id, blob);
+    audios.push({ id, quando: Date.now(), segundos: Math.round((Date.now() - gravacao.inicio) / 1000) });
+    gravar(CHAVE_AUDIOS, JSON.stringify(audios));
+    gravacao = null;
+    legenda("", `Gravação salva, Pedro. Diga "toca o último áudio" para ouvir.`);
+  };
+  rec.start();
+  gravacao = { rec, inicio: Date.now(), limite: setTimeout(() => pararGravacao(), 120000) };
+  mostrarHolograma("microfone");
+  return 'Gravando. Diga "para de gravar" quando terminar (no máximo 2 minutos).';
+}
+function pararGravacao() {
+  if (!gravacao) return false;
+  clearTimeout(gravacao.limite);
+  gravacao.rec.stop();
+  return true;
+}
+
+// --- contagem regressiva ---
+let contagem = null;
+function iniciarContagem(seg) {
+  clearInterval(contagem);
+  let resta = seg;
+  const mostrar = () => mostrarHologramaDeTexto("CONTAGEM", ["", `      ${String(Math.floor(resta / 60)).padStart(2, "0")}:${String(resta % 60).padStart(2, "0")}`, ""]);
+  mostrar();
+  contagem = setInterval(() => {
+    resta--;
+    if (resta <= 0) {
+      clearInterval(contagem);
+      contagem = null;
+      bipe(4);
+      mostrarHologramaDeTexto("CONTAGEM", ["", "      TEMPO!", ""]);
+      abortador = new AbortController();
+      falar("Tempo, Pedro!", abortador.signal);
+      return;
+    }
+    if (resta <= 3) bipe(1);
+    mostrar();
+  }, 1000);
+}
+
+// --- jogos: pedra, papel e tesoura; quiz ---
+let ppt = null;
+const QUIZ = [
+  ["Qual é o maior planeta do Sistema Solar?", ["Terra", "Júpiter", "Saturno"], 1],
+  ["Quantos lados tem um hexágono?", ["Cinco", "Seis", "Oito"], 1],
+  ["Qual é a capital do Brasil?", ["Rio de Janeiro", "São Paulo", "Brasília"], 2],
+  ["Que gás as plantas absorvem do ar na fotossíntese?", ["Oxigênio", "Gás carbônico", "Hélio"], 1],
+  ["Qual é o maior oceano da Terra?", ["Atlântico", "Índico", "Pacífico"], 2],
+  ["Qual é a fórmula química da água?", ["H2O", "CO2", "O2"], 0],
+  ["Em que continente fica o Egito?", ["Ásia", "África", "Europa"], 1],
+  ["Quantos ossos tem, aproximadamente, o corpo humano adulto?", ["106", "206", "306"], 1],
+  ["Qual planeta é conhecido como planeta vermelho?", ["Marte", "Vênus", "Mercúrio"], 0],
+  ["Quantos jogadores de cada time ficam em campo numa partida de futebol?", ["Nove", "Dez", "Onze"], 2],
+  ["Qual é o maior animal do planeta?", ["Elefante-africano", "Baleia-azul", "Tubarão-branco"], 1],
+  ["Quem pintou a Mona Lisa?", ["Michelangelo", "Leonardo da Vinci", "Picasso"], 1],
+  ["Qual é o rio com mais água do mundo?", ["Nilo", "Amazonas", "Mississipi"], 1],
+  ["Quantos estados tem o Brasil, sem contar o Distrito Federal?", ["26", "27", "25"], 0],
+  ["A que temperatura a água ferve ao nível do mar?", ["90 graus", "100 graus", "120 graus"], 1],
+  ["Que instrumento mede a pressão do ar?", ["Termômetro", "Barômetro", "Higrômetro"], 1],
+  ["Qual é o menor número primo?", ["1", "2", "3"], 1],
+  ["Quantos minutos tem uma hora?", ["60", "100", "30"], 0],
+  ["Qual é a velocidade aproximada da luz no vácuo?", ["300 mil km por segundo", "3 mil km por segundo", "30 km por segundo"], 0],
+  ["Qual é o idioma oficial do Brasil?", ["Espanhol", "Português", "Inglês"], 1],
+];
+let quiz = null;
+function perguntaQuiz() {
+  const [p2, ops] = QUIZ[quiz.ordem[quiz.i]];
+  mostrarHologramaDeTexto(`QUIZ · ${quiz.i + 1} DE 5`, [p2, ...ops.map((o, k) => `› ${"ABC"[k]}) ${o}`)]);
+  return `Pergunta ${quiz.i + 1}: ${p2} A: ${ops[0]}. B: ${ops[1]}. C: ${ops[2]}.`;
+}
+
+// --- diagnóstico do sistema ---
+async function relatorioSistema() {
+  const linhas = [];
+  linhas.push(`› Processador: ${navigator.hardwareConcurrency || "?"} núcleos`);
+  if (navigator.deviceMemory) linhas.push(`› Memória: cerca de ${navigator.deviceMemory} GB`);
+  linhas.push(`› Tela: ${screen.width} x ${screen.height} (${Math.round(devicePixelRatio * 100)}%)`);
+  const c = navigator.connection;
+  if (c) linhas.push(`› Internet: ${c.effectiveType || "?"}${c.downlink ? ", ~" + c.downlink + " Mbps" : ""}`);
+  if (navigator.getBattery) { try { const b = await navigator.getBattery(); linhas.push(`› Bateria: ${Math.round(b.level * 100)}%${b.charging ? " (carregando)" : ""}`); } catch (e) { /* sem bateria */ } }
+  if (navigator.storage && navigator.storage.estimate) { try { const e = await navigator.storage.estimate(); linhas.push(`› Dados do Jarvis: ${(e.usage / 1048576).toFixed(1)} MB guardados`); } catch (e) { /* sem estimativa */ } }
+  linhas.push(`› Cérebro: ${cerebroOk ? "online, " + modelo : "offline"} · Voz: ${nomeVoz === ELEVEN ? "ElevenLabs" : nomeVoz === PIPER ? "neural" : "navegador"}`);
+  linhas.push(`› Ligado há ${falarDuracao(performance.now())}`);
+  mostrarHologramaDeTexto("DIAGNÓSTICO", linhas);
+  return `Diagnóstico pronto, Pedro: ${navigator.hardwareConcurrency || "alguns"} núcleos de processador${cerebroOk ? ", cérebro online" : ", cérebro offline"}. Os detalhes estão no painel.`;
+}
+
+// --- espelho holográfico (câmera) ---
+let espelho = null;
+async function abrirEspelho() {
+  if (espelho) return "O espelho já está aberto, Pedro.";
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+  const el = $("espelho");
+  el.querySelector("video").srcObject = stream;
+  el.hidden = false;
+  espelho = { stream };
+  return 'Espelho holográfico aberto. Diga "tira uma foto" ou "fecha o espelho".';
+}
+function fecharEspelho() {
+  if (!espelho) return;
+  espelho.stream.getTracks().forEach((t) => t.stop());
+  $("espelho").querySelector("video").srcObject = null;
+  $("espelho").hidden = true;
+  espelho = null;
+}
+function tirarFoto() {
+  if (!espelho) return "Abra o espelho primeiro: diga \"modo espelho\".";
+  const v = $("espelho").querySelector("video"), c = document.createElement("canvas");
+  c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+  const x = c.getContext("2d");
+  x.translate(c.width, 0); x.scale(-1, 1);
+  x.drawImage(v, 0, 0, c.width, c.height);
+  const a = document.createElement("a");
+  a.href = c.toDataURL("image/png");
+  a.download = "jarvis-foto-" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".png";
+  a.click();
+  bipe(1);
+  return "Foto tirada, Pedro. Está na pasta de downloads.";
+}
+
+function comandoLote4(t, n) {
+  let m;
+
+  // sons ambientes
+  const sons = [[/chuva/, "chuva"], [/\bmar\b|ondas|praia|oceano/, "mar"], [/floresta|passarinho|natureza/, "floresta"], [/lareira|fogueira/, "lareira"], [/espaco|espacial|nave/, "espaco"], [/ruido marrom|barulho marrom/, "marrom"], [/ruido rosa|barulho rosa/, "rosa"], [/ruido branco|barulho branco|chiado/, "branco"]];
+  if (/(?:toca|toque|coloca|bota|liga|quero)\w*\s+(?:um\s+|o\s+)?(?:som|barulho|ruido|ambiente)|^(?:som|barulho|ruido)\s+(?:de|do|da)\s+|ruido\s+(?:branco|rosa|marrom)/.test(n)) {
+    const som = sons.find(([re]) => re.test(n));
+    if (som) {
+      tocarAmbiente(som[1]);
+      mostrarHolograma(som[1] === "chuva" ? "chuva" : som[1] === "mar" ? "onda" : som[1] === "floresta" ? "arvore" : som[1] === "lareira" ? "fogo" : som[1] === "espaco" ? "galaxia" : "ondasonora");
+      return `Som de ${({ chuva: "chuva", mar: "mar", floresta: "floresta", lareira: "lareira", espaco: "espaço", marrom: "ruído marrom", rosa: "ruído rosa", branco: "ruído branco" })[som[1]]} ligado. Diga "para o som" para desligar.`;
+    }
+  }
+  if (/(?:para|pare|desliga|tira|chega)\w*\s+(?:o\s+)?(?:som|barulho|ruido|ambiente)/.test(n)) {
+    if (!somAmbiente) return "Nenhum som ambiente tocando, Pedro.";
+    pararAmbiente();
+    return "Som desligado.";
+  }
+
+  // metrônomo
+  m = n.match(/metronomo(?:\s+(?:a|em|de|com))?\s*(\d{2,3})?/);
+  if (m && !/(?:para|desliga|tira)\w*\s+(?:o\s+)?metronomo/.test(n)) {
+    const bpm = Math.max(30, Math.min(240, Number(m[1]) || 100));
+    ligarMetronomo(bpm);
+    return `Metrônomo em ${bpm} batidas por minuto.`;
+  }
+  if (/(?:para|desliga|tira)\w*\s+(?:o\s+)?metronomo/.test(n)) { desligarMetronomo(); return "Metrônomo desligado."; }
+
+  // afinador
+  if (/(?:para|desliga|fecha)\w*\s+(?:o\s+)?afinador/.test(n)) { desligarAfinador(); if (holo && holo.nome === "AFINADOR") fecharHolograma(); return "Afinador desligado."; }
+  if (/afinador|afinar\s+(?:o\s+|a\s+|meu\s+|minha\s+)?(?:violao|guitarra|instrumento|ukulele|baixo|cavaquinho)/.test(n)) {
+    return ligarAfinador().then(() => "Afinador ligado. Toque uma corda perto do microfone.").catch(() => "Preciso do microfone para afinar, Pedro.");
+  }
+
+  // medidor de barulho
+  if (/(?:quao|quanto|esta|ta)\s+(?:barulhent|alto|silencios)|nivel\s+de\s+(?:ruido|barulho)|decibe/.test(n)) {
+    if (micEstado !== "ok") return "Preciso do microfone ligado para medir, Pedro.";
+    const amostras = [];
+    return new Promise((resolve) => {
+      const timer = setInterval(() => { amostras.push(micNivel); if (amostras.length >= 20) { clearInterval(timer); const media = amostras.reduce((a, b) => a + b, 0) / amostras.length; const db = Math.max(20, Math.round(94 + 20 * Math.log10(Math.max(media, 1e-5)))); resolve(`Cerca de ${db} decibéis: ${db < 40 ? "silencioso" : db < 60 ? "um ambiente tranquilo" : db < 75 ? "barulho moderado" : "barulhento"}. É uma estimativa pelo microfone.`); } }, 100);
+    });
+  }
+
+  // gravador
+  if (/(?:para|pare|termina|encerra)\w*\s+(?:de\s+|a\s+)?grava/.test(n)) return pararGravacao() ? "Parando a gravação." : "Não estou gravando, Pedro.";
+  if (/(?:grava|grave|gravar)\s+(?:um|uma|o|a)?\s*(?:audio|mensagem|recado|voz|nota de voz)/.test(n)) return comecarGravacao().catch(() => "Preciso do microfone para gravar, Pedro.");
+  if (/(?:toca|ouvir|escuta|reproduz)\w*\s+(?:o\s+|a\s+)?(?:ultim[oa]\s+)?(?:audio|gravacao|recado)/.test(n)) {
+    if (!audios.length) return "Você não tem gravações, Pedro.";
+    const ultimo = audios[audios.length - 1];
+    return lerArquivo(ultimo.id).then((blob) => { if (!blob) return "Não achei a gravação."; const a = new Audio(URL.createObjectURL(blob)); a.play().catch(() => {}); return "Tocando a última gravação."; });
+  }
+  if (/(?:apaga|limpa|exclui)\w*\s+(?:os\s+|as\s+|todos\s+os\s+)?(?:meus\s+)?(?:audios|gravacoes)/.test(n)) { audios = []; gravar(CHAVE_AUDIOS, "[]"); return "Gravações apagadas da lista."; }
+
+  // lembretes que se repetem: "me lembra de beber água a cada 1 hora"
+  m = n.match(/(?:lembr|avis)\w*\s+(?:de\s+|que\s+|para\s+|pra\s+)?(.+?)\s+a\s+cada\s+(\d+(?:[.,]\d+)?|um|uma|dois|duas|tres|quatro|cinco|dez|quinze|vinte|trinta|meia)\s*(minutos?|min|horas?|h)\b/) || n.match(/a\s+cada\s+(\d+|um|uma|dois|duas|tres|meia|dez|quinze|vinte|trinta)\s*(minutos?|min|horas?|h)\b\s+(?:me\s+)?(?:lembr|avis)\w*\s+(?:de\s+|que\s+|para\s+)?(.+)$/);
+  if (m) {
+    const [txt, qtdTxt, un] = m[3] && /min|hora|^h$/.test(m[2]) ? [m[3], m[1], m[2]] : [m[1], m[2], m[3]];
+    const qtd = numeroFalado(qtdTxt), ms = qtd * (un.startsWith("h") ? 3600000 : 60000);
+    if (Number.isFinite(qtd) && ms >= 60000) {
+      const texto = doOriginal(t, n, txt);
+      criarLembrete(Date.now() + ms, texto, ms);
+      return `Combinado: a cada ${falarDuracao(ms)} eu lembro de ${texto}. Diga "cancela os lembretes" para parar.`;
+    }
+  }
+
+  // contagem regressiva
+  m = n.match(/contagem\s+regressiva(?:\s+de)?\s+(\d+|um|dois|tres|cinco|dez|quinze|vinte|trinta)\s*(segundos?|minutos?)?/);
+  if (m) {
+    const seg = Math.min(3600, numeroFalado(m[1]) * (m[2] && m[2].startsWith("min") ? 60 : 1));
+    if (seg > 0) { iniciarContagem(seg); return `Contagem regressiva de ${falarDuracao(seg * 1000)}. Valendo!`; }
+  }
+
+  // pedra, papel e tesoura
+  if (/pedra,?\s*papel\s+e\s+tesoura|jo\s*ken\s*po|jokenpo/.test(n)) { ppt = { voce: 0, eu: 0 }; mostrarHolograma("dado"); return "Valendo! Diga pedra, papel ou tesoura."; }
+  if (ppt && /^(pedra|papel|tesoura)$/.test(n)) {
+    const op = ["pedra", "papel", "tesoura"], eu = op[Math.floor(Math.random() * 3)], voce = n;
+    const ganha = { pedra: "tesoura", papel: "pedra", tesoura: "papel" };
+    let r;
+    if (eu === voce) r = "Empate.";
+    else if (ganha[voce] === eu) { ppt.voce++; r = "Você ganhou!"; }
+    else { ppt.eu++; r = "Ganhei!"; }
+    return `Eu escolhi ${eu}. ${r} Placar: você ${ppt.voce}, eu ${ppt.eu}. Mais uma?`;
+  }
+  if (ppt && /chega|para o jogo|nao quero mais/.test(n)) { const fim = `Placar final: você ${ppt.voce}, eu ${ppt.eu}.`; ppt = null; return fim; }
+
+  // quiz
+  if (/(?:vamos\s+)?(?:fazer|jogar)\s+(?:um\s+)?quiz|me\s+faz\s+(?:uma\s+)?pergunta|perguntas\s+e\s+respostas/.test(n)) {
+    const ordem = QUIZ.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 5);
+    quiz = { ordem, i: 0, acertos: 0 };
+    return "Quiz de 5 perguntas. Responda A, B ou C. " + perguntaQuiz();
+  }
+  if (quiz) {
+    const [, ops, certa] = QUIZ[quiz.ordem[quiz.i]];
+    let escolha = -1;
+    const ml = n.match(/^(?:letra\s+|alternativa\s+|e\s+a\s+)?([abc])$/);
+    if (ml) escolha = "abc".indexOf(ml[1]);
+    else escolha = ops.findIndex((o) => semAcento(o) === n);
+    if (escolha >= 0) {
+      const acertou = escolha === certa;
+      if (acertou) quiz.acertos++;
+      const resp = acertou ? "Certo!" : `Não. A resposta é ${"ABC"[certa]}: ${ops[certa]}.`;
+      quiz.i++;
+      if (quiz.i >= 5) { const k = quiz.acertos; quiz = null; if (k >= 4) mostrarHolograma("trofeu"); return `${resp} Fim do quiz: ${k} de 5 acertos${k === 5 ? ". Perfeito, Pedro!" : k >= 3 ? ". Muito bem!" : "."}`; }
+      return `${resp} ${perguntaQuiz()}`;
+    }
+    if (/chega|para o quiz|desisto/.test(n)) { const k = quiz.acertos; quiz = null; return `Quiz encerrado: ${k} acertos.`; }
+  }
+
+  // diagnóstico
+  if (/(?:relatorio|diagnostico|status|estado)\s+(?:do\s+)?(?:sistema|computador|pc)|^diagnostico$|como\s+esta\s+o\s+(?:sistema|computador|pc)/.test(n)) return relatorioSistema();
+
+  // localização (para a previsão do tempo)
+  if (/usa\w*\s+(?:a\s+)?minha\s+localizacao|onde\s+(?:eu\s+)?estou|pega\w*\s+(?:a\s+)?minha\s+localizacao|gps/.test(n)) {
+    if (!navigator.geolocation) return "Este navegador não informa a localização, Pedro.";
+    return new Promise((resolve) => navigator.geolocation.getCurrentPosition((pos) => {
+      gravar("jarvis.coords", JSON.stringify([pos.coords.latitude, pos.coords.longitude]));
+      gravar("jarvis.cidade", "__gps__");
+      mostrarHolograma("pino");
+      resolve(`Localização guardada: ${pos.coords.latitude.toFixed(3)}, ${pos.coords.longitude.toFixed(3)}. A previsão do tempo agora usa onde você está.`);
+    }, () => resolve("Não consegui a localização. Permita o acesso no cadeado ao lado do endereço."), { timeout: 15000 }));
+  }
+
+  // espelho holográfico
+  if (/(?:fecha|desliga|tira|sai)\w*\s+(?:do\s+|o\s+)?(?:espelho|camera)/.test(n)) { fecharEspelho(); return "Espelho fechado."; }
+  if (/modo\s+espelho|espelho\s+holografico|abr\w*\s+(?:a\s+)?camera|me\s+mostra\s+(?:a\s+camera|eu)|liga\w*\s+(?:a\s+)?camera/.test(n)) return abrirEspelho().catch(() => "Preciso da câmera para o espelho, Pedro.");
+  if (/tira\w*\s+(?:uma\s+)?(?:foto|selfie)/.test(n)) return tirarFoto();
+
+  // bases numéricas
+  m = n.match(/(\d+)\s+(?:em|para|pra)\s+(binario|hexadecimal|hexa|octal)/);
+  if (m) {
+    const v = Number(m[1]), base = { binario: 2, hexadecimal: 16, hexa: 16, octal: 8 }[m[2]];
+    return `${v} em ${{ binario: "binário", hexadecimal: "hexadecimal", hexa: "hexadecimal", octal: "octal" }[m[2]]} é ${v.toString(base).toUpperCase()}.`;
+  }
+  m = n.match(/^([01]+)\s+(?:em\s+)?binario\s+(?:em|para|pra)\s+decimal/);
+  if (m) return `${m[1]} em binário é ${parseInt(m[1], 2)} em decimal.`;
+
+  return "";
+}
+
 // Comandos extras: devolve texto, uma Promise de texto (internet) ou "".
 function comandoExtra(t, n) {
   let m;
-  const mais = comandoMais(t, n) || comandoLote3(t, n);
+  const mais = comandoMais(t, n) || comandoLote3(t, n) || comandoLote4(t, n);
   if (mais) return mais;
 
   if (/^(?:o que (?:voce|vc) (?:sabe|consegue) fazer|ajuda|quais (?:sao )?(?:as )?(?:suas )?(?:funcoes|comandos)|me ajuda com os comandos)/.test(n)) {
@@ -6730,6 +7189,7 @@ function fecharVR() {
 }
 
 $("vr-sair").addEventListener("click", fecharVR);
+$("espelho-fechar").addEventListener("click", fecharEspelho);
 
 // ---------- calendário ----------
 
