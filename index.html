@@ -5916,6 +5916,14 @@ const FUNCOES = [
   "› Frase motivacional · me dá um conselho · decide pra mim: A ou B",
   "› Rola 2d6 · tabuada do 7 · soletra paralelepípedo",
   "› Solta fogos · VR: piano, desenhar no ar, cenário montanhas / aurora / chuva digital",
+  "› Gastos: gastei 35 reais com almoço · quanto gastei este mês · meu orçamento é 2000",
+  "› Aniversários: o aniversário da Ana é 12 de março · próximos aniversários",
+  "› Contatos: o número da mãe é 41 99999-8888 · manda mensagem para a mãe dizendo…",
+  "› E-mail: manda um e-mail para o João sobre a reunião dizendo…",
+  "› Sono: vou dormir · acordei · quanto dormi · que horas devo dormir para acordar às 7",
+  "› Hábitos: bebi água · fiz exercício · meditei · meus hábitos",
+  "› Juros: quanto rende 1000 reais a 1% ao mês por 12 meses · 20% de desconto em 150",
+  "› Faz um backup · restaura o backup",
 ];
 
 // ---------- mais funções: tradução, sorteios, datas, unidades, notas, foco, senha, bateria ----------
@@ -7012,6 +7020,10 @@ async function rotinaBomDia() {
   if (compromissos.length) partes.push(`Na agenda de hoje: ${compromissos.map((l) => new Date(l.quando).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + " " + (l.texto || "alarme")).join("; ")}.`);
   const abertas = tarefas.filter((t) => !t.feita);
   partes.push(abertas.length ? `Você tem ${abertas.length} ${abertas.length === 1 ? "pendência" : "pendências"}, começando por ${abertas[0].texto}.` : "Nenhuma pendência. Dia livre.");
+  const festa = aniversarios.filter((a) => diasAteAniversario(a) === 0).map((a) => a.nome);
+  if (festa.length) partes.push(`Hoje é aniversário de ${festa.join(" e ")}. Não esqueça de dar parabéns!`);
+  const amanhaFesta = aniversarios.filter((a) => diasAteAniversario(a) === 1).map((a) => a.nome);
+  if (amanhaFesta.length) partes.push(`Amanhã é aniversário de ${amanhaFesta.join(" e ")}.`);
   mostrarHolograma("sol");
   return partes.join(" ");
 }
@@ -7894,6 +7906,327 @@ const CONSELHOS = [
   "Anote as ideias na hora. Memória é ótima para ter ideias, ruim para guardar.",
 ];
 
+// ---------- lote 8: gastos, aniversários, contatos, sono, hábitos, juros e backup ----------
+const reais = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const valorFalado = (txt) => {
+  const t = String(txt).replace(/\s+/g, " ").trim();
+  let m = t.match(/(\d+(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(mil)?/);
+  if (!m) return NaN;
+  let v = m[1].includes(",") ? Number(m[1].replace(/\./g, "").replace(",", ".")) : /^\d{1,3}(\.\d{3})+$/.test(m[1]) ? Number(m[1].replace(/\./g, "")) : Number(m[1]);
+  if (m[2]) v *= 1000;
+  const c = t.match(/\be\s+(\d{1,2})\s+centavos/);
+  if (c) v += Number(c[1]) / 100;
+  return v;
+};
+
+// gastos
+const CHAVE_GASTOS = "jarvis.gastos";
+let gastos = lerJson(CHAVE_GASTOS);
+const CATEGORIAS = [[/almoco|janta|jantar|lanche|comida|restaurante|ifood|pizza|cafe|padaria|hamburguer|mercado|supermercado|feira/, "comida"], [/uber|onibus|gasolina|combustivel|posto|estacionamento|pedagio|passagem|metro|taxi/, "transporte"], [/cinema|jogo|game|show|festa|bar|balada|netflix|spotify|streaming|steam/, "lazer"], [/farmacia|remedio|medico|dentista|consulta|academia/, "saúde"], [/roupa|tenis|camiseta|calca|loja|shopping/, "compras"], [/luz|agua|internet|aluguel|condominio|celular|conta|boleto|fatura/, "contas"], [/livro|curso|escola|faculdade|material/, "estudo"]];
+function categoriaDe(txt) { const c = CATEGORIAS.find(([re]) => re.test(semAcento(txt.toLowerCase()))); return c ? c[1] : "outros"; }
+function resumoGastos(desde, titulo) {
+  const lista = gastos.filter((g) => g.quando >= desde);
+  const total = lista.reduce((a, g) => a + g.valor, 0);
+  const porCat = {};
+  lista.forEach((g) => { porCat[g.cat] = (porCat[g.cat] || 0) + g.valor; });
+  const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
+  mostrarHologramaDeTexto(titulo + " · " + reais(total), [...cats.map(([c, v]) => `› ${c}: ${reais(v)} (${Math.round((v / total) * 100)}%)`), "", ...lista.slice(-4).reverse().map((g) => `· ${new Date(g.quando).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} ${reais(g.valor)} ${g.texto}`)].slice(0, 12));
+  return { total, cats, qtd: lista.length };
+}
+
+// aniversários e contatos
+const CHAVE_ANIVERSARIOS = "jarvis.aniversarios";
+let aniversarios = lerJson(CHAVE_ANIVERSARIOS);
+const CHAVE_CONTATOS = "jarvis.contatos";
+let contatos = lerJson(CHAVE_CONTATOS);
+const MESES_NUM = { janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12 };
+function diasAteAniversario(a) {
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  let alvo = new Date(hoje.getFullYear(), a.mes - 1, a.dia);
+  if (alvo < hoje) alvo = new Date(hoje.getFullYear() + 1, a.mes - 1, a.dia);
+  return Math.round((alvo - hoje) / 86400000);
+}
+function acharContato(nome) {
+  const k = semAcento(nome.toLowerCase()).replace(/^(?:o|a|meu|minha|pro|pra|para)\s+/, "").trim();
+  return contatos.find((c) => semAcento(c.nome.toLowerCase()) === k) || contatos.find((c) => semAcento(c.nome.toLowerCase()).includes(k) || k.includes(semAcento(c.nome.toLowerCase())));
+}
+const deContato = (c) => (c.art ? "d" + c.art + " " : "de ") + c.nome;
+const paraContato = (c) => (c.art ? c.art + " " : "") + c.nome;
+function numeroWhats(tel) {
+  let d = tel.replace(/\D/g, "");
+  if (d.length === 10 || d.length === 11) d = "55" + d;
+  return d;
+}
+
+// sono
+const CHAVE_SONO = "jarvis.sono";
+let sono = lerJson(CHAVE_SONO);
+
+// hábitos: "bebi água", "fiz exercício", "li hoje" — com sequência de dias
+const CHAVE_HABITOS = "jarvis.habitos";
+let habitos = (() => { try { return JSON.parse(ler(CHAVE_HABITOS, "{}")) || {}; } catch (e) { return {}; } })();
+const HABITOS = [[/^(?:eu\s+|ja\s+|hoje\s+)?(?:bebi|tomei)\s+(?:um\s+copo\s+de\s+|uma\s+garrafa\s+de\s+|mais\s+um\s+copo\s+de\s+)?agua$/, "água", true], [/^(?:eu\s+|ja\s+|hoje\s+)?(?:fiz\s+(?:exercicio|academia|treino|musculacao|meu\s+treino)|treinei|malhei|corri|fui\s+(?:na|para\s+a|pra)\s+academia)(?:\s+hoje)?$/, "exercício"], [/^(?:eu\s+|ja\s+|hoje\s+)?(?:li|terminei\s+de\s+ler)\s+(?:hoje|um\s+pouco|um\s+livro|\d+\s+paginas)$/, "leitura"], [/^(?:eu\s+|ja\s+|hoje\s+)?meditei(?:\s+hoje)?$/, "meditação"], [/^(?:eu\s+|ja\s+|hoje\s+)?estudei(?:\s+hoje)?$/, "estudo"], [/^(?:eu\s+|ontem\s+)?dormi\s+cedo$/, "dormir cedo"], [/^(?:eu\s+|ja\s+)?tomei\s+(?:o\s+|os\s+)?(?:meus?\s+)?(?:remedios?|vitaminas?)$/, "remédio"]];
+const hojeChave = (d = new Date()) => d.toISOString().slice(0, 10);
+function marcarHabito(nome, contar) {
+  const h = habitos[nome] || (habitos[nome] = { dias: {} });
+  const k = hojeChave(new Date(Date.now() - new Date().getTimezoneOffset() * 60000));
+  h.dias[k] = (h.dias[k] || 0) + 1;
+  gravar(CHAVE_HABITOS, JSON.stringify(habitos));
+  return contar ? h.dias[k] : sequenciaHabito(nome);
+}
+function sequenciaHabito(nome) {
+  const h = habitos[nome];
+  if (!h) return 0;
+  let n = 0;
+  const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
+  if (!h.dias[hojeChave(d)]) d.setUTCDate(d.getUTCDate() - 1);
+  while (h.dias[hojeChave(d)]) { n++; d.setUTCDate(d.getUTCDate() - 1); }
+  return n;
+}
+
+// backup dos dados do Jarvis (só o que ele guarda neste navegador; a chave da ElevenLabs fica de fora)
+function fazerBackup() {
+  const dados = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (/^jarvis\./.test(k) && !/eleven|chave|key|token|senha/i.test(k)) dados[k] = localStorage.getItem(k);
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ jarvis: 1, quando: new Date().toISOString(), dados }, null, 1)], { type: "application/json" }));
+  a.download = "jarvis-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return `Backup pronto, Pedro: ${Object.keys(dados).length} itens salvos nos downloads. A chave da ElevenLabs ficou de fora, por segurança.`;
+}
+function abrirRestaurar() {
+  const j = abrirJanela("restaurar", "RESTAURAR BACKUP");
+  const entrada = document.createElement("input");
+  entrada.type = "file"; entrada.accept = ".json,application/json"; entrada.hidden = true;
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "janela-grande"; b.textContent = "ESCOLHER O ARQUIVO DE BACKUP";
+  b.addEventListener("click", () => entrada.click());
+  entrada.addEventListener("change", async () => {
+    try {
+      const obj = JSON.parse(await entrada.files[0].text());
+      if (!obj || obj.jarvis !== 1 || typeof obj.dados !== "object") throw new Error("formato");
+      let n = 0;
+      for (const [k, v] of Object.entries(obj.dados)) if (/^jarvis\./.test(k) && typeof v === "string" && !/senha|trava/i.test(k)) { gravar(k, v); n++; }
+      rodape(`${n} itens restaurados. Recarregando…`);
+      setTimeout(() => location.reload(), 1500);
+    } catch (e) { rodape("Esse arquivo não é um backup do Jarvis."); }
+  });
+  j.corpo.append(b, entrada);
+  rodape("Os dados atuais com o mesmo nome serão substituídos.");
+  return "Escolha o arquivo de backup, Pedro.";
+}
+
+function comandoLote8(t, n) {
+  let m;
+
+  // gastos: "gastei 35 reais com almoço", "paguei 120 na conta de luz"
+  m = n.match(/^(?:eu\s+)?(?:gastei|paguei|comprei)\s+(?:um\s+|uma\s+)?(.*?)(?:\s+(?:com|no|na|em|de|do|da|pra|para|pro)\s+(.+))?$/);
+  if (m) {
+    const orig = semAcento(t.toLowerCase());
+    let valor = valorFalado(m[1].replace(/reais|real|r\$/g, ""));
+    let oQue = m[2] || "";
+    if (!m[2] && Number.isFinite(valor)) oQue = m[1].replace(/\b(?:por|de)?\s*(?:r\$\s*)?\d[\d.,]*\s*(?:mil)?\s*(?:reais|real|conto|pila)?/g, " ").replace(/\s+/g, " ").trim();
+    if (!Number.isFinite(valor)) { const mv = orig.match(/(\d+(?:[.,]\d+)?)\s*(?:reais|real|conto|pila)?/); if (mv) { valor = valorFalado(mv[1]); oQue = m[1].replace(mv[0], "").trim() || oQue; } }
+    if (Number.isFinite(valor) && valor > 0 && valor < 1e7) {
+      const texto = (oQue ? doOriginal(t, n, oQue) : "").replace(/^(?:o|a|os|as)\s+/i, "").slice(0, 60) || "sem descrição";
+      gastos.push({ valor, texto, cat: categoriaDe(texto), quando: Date.now() });
+      if (gastos.length > 3000) gastos = gastos.slice(-3000);
+      gravar(CHAVE_GASTOS, JSON.stringify(gastos));
+      const ini = new Date(); ini.setDate(1); ini.setHours(0, 0, 0, 0);
+      const mes = gastos.filter((g) => g.quando >= ini.getTime()).reduce((a, g) => a + g.valor, 0);
+      mostrarHolograma("moeda");
+      return `Anotado: ${reais(valor)} em ${categoriaDe(texto)}. No mês você já gastou ${reais(mes)}.`;
+    }
+  }
+  if (/quanto\s+(?:eu\s+)?gastei|meus\s+gastos|resumo\s+(?:dos\s+)?(?:meus\s+)?gastos|gastos\s+d[oe]\s+(?:mes|semana|hoje)/.test(n)) {
+    const agora = new Date();
+    let desde, titulo, quando;
+    if (/hoje/.test(n)) { desde = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime(); titulo = "GASTOS DE HOJE"; quando = "hoje"; }
+    else if (/semana/.test(n)) { desde = Date.now() - 7 * 86400000; titulo = "GASTOS · 7 DIAS"; quando = "nos últimos 7 dias"; }
+    else if (/ano/.test(n)) { desde = new Date(agora.getFullYear(), 0, 1).getTime(); titulo = "GASTOS DO ANO"; quando = "este ano"; }
+    else { desde = new Date(agora.getFullYear(), agora.getMonth(), 1).getTime(); titulo = "GASTOS DO MÊS"; quando = "este mês"; }
+    const r = resumoGastos(desde, titulo);
+    if (!r.qtd) return `Nenhum gasto anotado ${quando}, Pedro. Diga, por exemplo, "gastei 30 reais com almoço".`;
+    return `Você gastou ${reais(r.total)} ${quando}, em ${r.qtd} ${r.qtd === 1 ? "lançamento" : "lançamentos"}. O maior peso foi ${r.cats[0][0]}, com ${reais(r.cats[0][1])}.`;
+  }
+  if (/(?:apaga|desfaz|remove|cancela)\w*\s+(?:o\s+)?ultimo\s+gasto/.test(n)) {
+    const g = gastos.pop();
+    gravar(CHAVE_GASTOS, JSON.stringify(gastos));
+    return g ? `Apaguei o gasto de ${reais(g.valor)} (${g.texto}).` : "Não há gastos anotados.";
+  }
+  m = n.match(/(?:meu\s+)?(?:limite|orcamento)\s+(?:do\s+mes\s+|mensal\s+)?(?:e|de|sera)\s+(\d[\d.,]*)/);
+  if (m) {
+    gravar("jarvis.orcamento", String(valorFalado(m[1])));
+    return `Orçamento do mês: ${reais(valorFalado(m[1]))}. Aviso quando passar de 80%.`;
+  }
+  if (/quanto\s+(?:ainda\s+)?(?:posso|da\s+pra)\s+gastar|sobrou\s+(?:do|no)\s+orcamento|como\s+(?:esta|ta)\s+(?:o\s+)?(?:meu\s+)?orcamento/.test(n)) {
+    const lim = Number(ler("jarvis.orcamento", "0"));
+    if (!lim) return 'Você ainda não definiu um orçamento. Diga "meu orçamento é 2000".';
+    const ini = new Date(); ini.setDate(1); ini.setHours(0, 0, 0, 0);
+    const mes = gastos.filter((g) => g.quando >= ini.getTime()).reduce((a, g) => a + g.valor, 0);
+    const resta = lim - mes;
+    const fimMes = new Date(ini.getFullYear(), ini.getMonth() + 1, 0).getDate(), dias = Math.max(1, fimMes - new Date().getDate() + 1);
+    return resta >= 0 ? `Sobram ${reais(resta)} do orçamento, cerca de ${reais(resta / dias)} por dia até o fim do mês.` : `Você passou do orçamento em ${reais(-resta)}, Pedro.`;
+  }
+
+  // juros: "quanto rende 1000 reais a 1% ao mês por 12 meses", "investindo 200 por mês…"
+  m = n.match(/(?:quanto\s+(?:rende|vira|fica|da)|rendimento\s+de|aplicando|investindo)\s+(?:r\$\s*)?(\d[\d.,]*)\s*(mil)?\s*(?:reais)?\s*(por\s+mes|todo\s+mes|mensais)?\s*(?:a|com|em)?\s*(\d+(?:[.,]\d+)?)\s*(?:%|por\s*cento)\s*(?:ao|por|a)\s*(mes|ano)\s*(?:por|durante|em)\s*(\d+)\s*(meses|mes|anos|ano)/);
+  if (m) {
+    const P = valorFalado(m[1] + (m[2] ? " mil" : "")), aporte = !!m[3];
+    let taxa = Number(m[4].replace(",", ".")) / 100;
+    if (m[5] === "ano") taxa = Math.pow(1 + taxa, 1 / 12) - 1;
+    const meses = Number(m[6]) * (/ano/.test(m[7]) ? 12 : 1);
+    const final = aporte ? P * ((Math.pow(1 + taxa, meses) - 1) / taxa) * (1 + taxa) : P * Math.pow(1 + taxa, meses);
+    const investido = aporte ? P * meses : P;
+    mostrarHologramaDeTexto("JUROS COMPOSTOS", [`› ${aporte ? "Aporte mensal" : "Valor inicial"}: ${reais(P)}`, `› Taxa: ${(taxa * 100).toFixed(3).replace(".", ",")}% ao mês`, `› Prazo: ${meses} meses`, `› Investido: ${reais(investido)}`, `› Final: ${reais(final)}`, `› Juros ganhos: ${reais(final - investido)}`]);
+    mostrarHolograma("grafico");
+    return `No fim, dá ${reais(final)}, sendo ${reais(final - investido)} de juros sobre ${reais(investido)} investidos.`;
+  }
+  m = n.match(/(?:quanto\s+(?:e|da)\s+)?(\d+(?:[.,]\d+)?)\s*(?:%|por\s*cento)\s+de\s+desconto\s+(?:em|no|na|sobre)\s+(\d[\d.,]*)/);
+  if (m) {
+    const p = Number(m[1].replace(",", ".")), v = valorFalado(m[2]);
+    return `Com ${p}% de desconto, ${reais(v)} vira ${reais(v * (1 - p / 100))}. Você economiza ${reais(v * p / 100)}.`;
+  }
+
+  // aniversários: "o aniversário da Ana é 12 de março"
+  m = t.match(/anivers[aá]rio\s+(?:d[aeo]s?\s+)?(.+?)\s+(?:é|e|cai)\s+(?:dia\s+|em\s+)?(\d{1,2})(?:\s+de\s+|\/)([a-zà-úç]+|\d{1,2})/i);
+  if (m && !/^(?:meu|seu)$/i.test(m[1])) {
+    const mesTxt = semAcento(m[3].toLowerCase()), mes = /^\d+$/.test(mesTxt) ? Number(mesTxt) : MESES_NUM[mesTxt], dia = Number(m[2]);
+    if (mes >= 1 && mes <= 12 && dia >= 1 && dia <= 31) {
+      const nome = m[1].trim().replace(/^(?:o|a)\s+/i, "");
+      aniversarios = aniversarios.filter((a) => semAcento(a.nome.toLowerCase()) !== semAcento(nome.toLowerCase()));
+      aniversarios.push({ nome, dia, mes });
+      gravar(CHAVE_ANIVERSARIOS, JSON.stringify(aniversarios));
+      const d = diasAteAniversario({ dia, mes });
+      mostrarHolograma("bolo");
+      return `Anotado: aniversário de ${nome} em ${dia} de ${Object.keys(MESES_NUM)[mes - 1].replace("marco", "março")}. ${d === 0 ? "É hoje!" : `Faltam ${d} dias.`} Eu lembro você no dia.`;
+    }
+  }
+  if (/(?:quais|proximos|quem\s+faz)\s+(?:sao\s+)?(?:os\s+)?(?:proximos\s+)?aniversari|aniversari\w+\s+(?:do\s+mes|deste\s+mes|da\s+semana)|quem\s+faz\s+aniversario/.test(n)) {
+    if (!aniversarios.length) return 'Nenhum aniversário anotado. Diga, por exemplo, "o aniversário da Ana é 12 de março".';
+    const lista = aniversarios.map((a) => ({ ...a, d: diasAteAniversario(a) })).sort((a, b) => a.d - b.d);
+    mostrarHologramaDeTexto("ANIVERSÁRIOS", lista.slice(0, 10).map((a) => `› ${String(a.dia).padStart(2, "0")}/${String(a.mes).padStart(2, "0")} ${a.nome} · ${a.d === 0 ? "HOJE" : a.d === 1 ? "amanhã" : "em " + a.d + " dias"}`));
+    const p = lista[0];
+    return p.d === 0 ? `Hoje é aniversário de ${p.nome}! Não esqueça de dar parabéns.` : `O próximo é de ${p.nome}, ${p.d === 1 ? "amanhã" : "daqui a " + p.d + " dias"}.`;
+  }
+  m = n.match(/quando\s+e\s+o\s+aniversario\s+d[aeo]\s+(.+)$/);
+  if (m) {
+    const a = aniversarios.find((x) => semAcento(x.nome.toLowerCase()).includes(m[1].trim()));
+    if (a) { const d = diasAteAniversario(a); return `${a.nome} faz aniversário em ${a.dia}/${String(a.mes).padStart(2, "0")}${d === 0 ? ": é hoje!" : `, daqui a ${d} dias.`}`; }
+  }
+
+  // contatos: "o número da mãe é 41 99999-8888", "o email do João é joao@exemplo.com"
+  m = t.match(/(?:o\s+)?(?:n[uú]mero|telefone|celular|whats(?:app)?|zap)\s+d([aeo]s?)?\s+(.+?)\s+(?:é|e)\s+([+\d][\d\s().-]{7,})$/i);
+  if (m) {
+    const nome = m[2].trim(), tel = m[3].trim();
+    const c = acharContato(nome) || (contatos.push({ nome, art: (m[1] || "").toLowerCase() }), contatos[contatos.length - 1]);
+    c.tel = tel;
+    gravar(CHAVE_CONTATOS, JSON.stringify(contatos));
+    return `Salvei o número ${deContato(c)}. Diga "manda mensagem para ${paraContato(c)} dizendo…" quando quiser.`;
+  }
+  m = t.match(/(?:o\s+)?e-?mail\s+d([aeo]s?)?\s+(.+?)\s+(?:é|e)\s+([\w.+-]+@[\w-]+(?:\.[\w-]+)+)$/i);
+  if (m) {
+    const nome = m[2].trim();
+    const c = acharContato(nome) || (contatos.push({ nome, art: (m[1] || "").toLowerCase() }), contatos[contatos.length - 1]);
+    c.email = m[3];
+    gravar(CHAVE_CONTATOS, JSON.stringify(contatos));
+    return `Salvei o e-mail ${deContato(c)}.`;
+  }
+  if (/(?:meus|quais\s+(?:sao\s+)?(?:os\s+)?(?:meus\s+)?)\s*contatos|lista\s+de\s+contatos/.test(n)) {
+    if (!contatos.length) return 'Nenhum contato salvo. Diga "o número da mãe é 41 99999-8888".';
+    mostrarHologramaDeTexto("CONTATOS", contatos.slice(0, 12).map((c) => `› ${c.nome}${c.tel ? " · " + c.tel : ""}${c.email ? " · " + c.email : ""}`));
+    return `Você tem ${contatos.length} ${contatos.length === 1 ? "contato" : "contatos"} salvos.`;
+  }
+  m = t.match(/(?:manda|mande|envia|envie)\s+(?:uma\s+)?(?:mensagem|msg|whats(?:app)?|zap)\s+(?:no\s+whats(?:app)?\s+)?(?:para|pra|pro)\s+(?:o\s+|a\s+)?(.+?)\s+(?:dizendo|falando|escrito|com|que)\s+(.+)$/i);
+  if (m) {
+    const c = acharContato(m[1]);
+    const texto = m[2].trim();
+    if (/^\+?[\d\s().-]{8,}$/.test(m[1].trim())) { abrirSite(`https://wa.me/${numeroWhats(m[1])}?text=${encodeURIComponent(texto)}`, "o WhatsApp"); return "Abrindo o WhatsApp com a mensagem pronta. É só apertar enviar."; }
+    if (!c || !c.tel) return `Não tenho o número de ${m[1]}. Diga "o número de ${m[1]} é…" e eu guardo.`;
+    abrirSite(`https://wa.me/${numeroWhats(c.tel)}?text=${encodeURIComponent(texto)}`, "o WhatsApp");
+    return `Abrindo o WhatsApp para ${paraContato(c)} com a mensagem pronta. É só apertar enviar.`;
+  }
+  m = t.match(/(?:manda|mande|envia|envie|escreve|escreva)\s+(?:um\s+)?e-?mail\s+(?:para|pra|pro)\s+(?:o\s+|a\s+)?(.+?)\s+(?:sobre|com\s+o\s+assunto)\s+(.+?)(?:\s+(?:dizendo|falando)\s+(.+))?$/i) || t.match(/(?:manda|mande|envia|envie|escreve|escreva)\s+(?:um\s+)?e-?mail\s+(?:para|pra|pro)\s+(?:o\s+|a\s+)?(.+?)\s+(?:dizendo|falando)\s+()(.+)$/i);
+  if (m) {
+    const c = /@/.test(m[1]) ? { nome: m[1], email: m[1].trim() } : acharContato(m[1]);
+    if (!c || !c.email) return `Não tenho o e-mail de ${m[1]}. Diga "o e-mail de ${m[1]} é…" e eu guardo.`;
+    const assunto = (m[2] || "").trim() || (m[3] || "").split(/\s+/).slice(0, 6).join(" ");
+    abrirSite(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(c.email)}&su=${encodeURIComponent(assunto)}&body=${encodeURIComponent((m[3] || "").trim())}`, "o Gmail");
+    return `Abri o Gmail com o e-mail para ${paraContato(c)} pronto. Revise e envie.`;
+  }
+  m = n.match(/^(?:liga|ligue|ligar)\s+(?:para|pra|pro)\s+(?:o\s+|a\s+)?(.+)$/);
+  if (m) {
+    const c = acharContato(m[1]);
+    if (c && c.tel) { const a = document.createElement("a"); a.href = "tel:" + c.tel.replace(/[^\d+]/g, ""); a.click(); return `Ligando para ${paraContato(c)}. No computador, o Windows pergunta qual aplicativo usar.`; }
+  }
+
+  // sono
+  if (/^(?:boa\s+noite[,\s]+)?(?:vou|to\s+indo|estou\s+indo)\s+(?:dormir|deitar)/.test(n)) {
+    sono.push({ deitou: Date.now() });
+    if (sono.length > 400) sono = sono.slice(-400);
+    gravar(CHAVE_SONO, JSON.stringify(sono));
+    const ciclos = [5, 6].map((k) => new Date(Date.now() + (15 + k * 90) * 60000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }));
+    mostrarHolograma("lua");
+    return `Boa noite, Pedro. Para acordar descansado, o ideal é às ${ciclos[0]} ou às ${ciclos[1]}, no fim de um ciclo de sono. Diga "acordei" amanhã que eu calculo quanto você dormiu.`;
+  }
+  if (/^(?:acordei|ja\s+acordei|estou\s+acordado|to\s+acordado)/.test(n)) {
+    const ult = sono[sono.length - 1];
+    if (!ult || ult.acordou || Date.now() - ult.deitou > 16 * 3600000) return "Bom dia, Pedro! Não marquei a hora que você foi dormir. Diga \"vou dormir\" à noite.";
+    if (Date.now() - ult.deitou < 3600000) return `Você deitou faz só ${falarDuracao(Date.now() - ult.deitou)}, Pedro. Se foi um cochilo, tudo bem; não vou contar como noite.`;
+    ult.acordou = Date.now();
+    gravar(CHAVE_SONO, JSON.stringify(sono));
+    const h = (ult.acordou - ult.deitou) / 3600000;
+    return `Bom dia, Pedro! Você dormiu ${falarDuracao(ult.acordou - ult.deitou)}. ${h >= 7 ? "Ótimo, dentro do recomendado." : h >= 6 ? "Um pouco abaixo das 7 horas recomendadas." : "Pouco sono. Tente deitar mais cedo hoje."}`;
+  }
+  if (/quanto\s+(?:eu\s+)?dormi|meu\s+sono|media\s+de\s+sono/.test(n)) {
+    const noites = sono.filter((s) => s.acordou).slice(-7);
+    if (!noites.length) return 'Ainda não tenho noites registradas. Diga "vou dormir" ao deitar e "acordei" ao levantar.';
+    const horas = noites.map((s) => (s.acordou - s.deitou) / 3600000), media = horas.reduce((a, b) => a + b, 0) / horas.length;
+    mostrarHologramaDeTexto("SONO · ÚLTIMAS NOITES", noites.map((s, i) => `› ${new Date(s.deitou).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit" })}: ${horas[i].toFixed(1).replace(".", ",")} h ${"█".repeat(Math.round(horas[i]))}`));
+    return `Na última noite você dormiu ${horas[horas.length - 1].toFixed(1).replace(".", ",")} horas. Média de ${media.toFixed(1).replace(".", ",")} horas em ${horas.length} ${horas.length === 1 ? "noite" : "noites"}.`;
+  }
+  m = n.match(/(?:se\s+eu\s+)?(?:quero|preciso)\s+acordar\s+(?:as\s+)?(\d{1,2})(?:\s*(?:h|:|horas?)\s*(\d{2})?)?(?:\s+e\s+(meia))?.*(?:que\s+horas|quando)\s+(?:devo|tenho\s+que)\s+dormir|que\s+horas\s+(?:devo|tenho\s+que)\s+dormir\s+para\s+acordar\s+(?:as\s+)?(\d{1,2})(?:\s*(?:h|:|horas?)\s*(\d{2})?)?/);
+  if (m) {
+    const h = Number(m[1] || m[4]), min = m[3] ? 30 : Number(m[2] || m[5] || 0);
+    const alvo = new Date(); alvo.setHours(h, min, 0, 0);
+    if (alvo <= new Date()) alvo.setDate(alvo.getDate() + 1);
+    const opcoes = [6, 5].map((k) => new Date(alvo.getTime() - (k * 90 + 15) * 60000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }));
+    return `Para acordar às ${alvo.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}, deite às ${opcoes[0]} (9 horas de sono) ou às ${opcoes[1]} (7 horas e meia).`;
+  }
+
+  // hábitos
+  for (const [re, nome, contar] of HABITOS) {
+    if (re.test(n) && n.length < 60 && !/\?$/.test(t.trim()) && !/^(?:quantas?|quantos?|ja)\b/.test(n)) {
+      const v = marcarHabito(nome, contar);
+      if (contar) return `Anotado: ${v} ${v === 1 ? "copo" : "copos"} de água hoje. ${v >= 8 ? "Meta do dia batida!" : `Faltam ${8 - v} para a meta de 8.`}`;
+      return `Muito bem, Pedro! ${nome[0].toUpperCase() + nome.slice(1)}: ${v} ${v === 1 ? "dia" : "dias seguidos"}.`;
+    }
+  }
+  if (/quantos\s+copos\s+(?:de\s+agua\s+)?(?:eu\s+)?(?:bebi|tomei)/.test(n)) {
+    const k = hojeChave(new Date(Date.now() - new Date().getTimezoneOffset() * 60000)), v = (habitos["água"] && habitos["água"].dias[k]) || 0;
+    return `Hoje foram ${v} ${v === 1 ? "copo" : "copos"} de água.`;
+  }
+  if (/(?:meus\s+)?habitos|minhas?\s+sequencias?/.test(n) && /mostra|quais|como|meus|ver/.test(n)) {
+    const nomes = Object.keys(habitos);
+    if (!nomes.length) return 'Ainda não registrei hábitos. Diga, por exemplo, "bebi água", "fiz exercício", "li hoje" ou "meditei".';
+    mostrarHologramaDeTexto("HÁBITOS", nomes.map((h) => {
+      const dias = habitos[h].dias, ult7 = Array.from({ length: 7 }, (_, i) => { const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000 - (6 - i) * 86400000); return dias[hojeChave(d)] ? "■" : "□"; }).join("");
+      return `› ${h.padEnd(12)} ${ult7}  ${sequenciaHabito(h)} seguidos`;
+    }));
+    return "Seus hábitos dos últimos 7 dias estão no painel, Pedro.";
+  }
+
+  // backup
+  if (/(?:faz|faca|cria|gera)\w*\s+(?:um\s+)?backup|(?:salva|exporta)\w*\s+(?:os\s+)?(?:meus\s+)?dados/.test(n)) return fazerBackup();
+  if (/(?:restaura|importa|recupera)\w*\s+(?:o\s+)?(?:meu\s+)?(?:backup|dados)/.test(n)) return abrirRestaurar();
+
+  return "";
+}
+
 function estouroFogo(vol = 0.3) {
   try {
     criarAudio();
@@ -8089,7 +8422,7 @@ function comandoLote7(t, n) {
 // Comandos extras: devolve texto, uma Promise de texto (internet) ou "".
 function comandoExtra(t, n) {
   let m;
-  const mais = comandoLote7(t, n) || comandoSequencias(t, n) || comandoMais(t, n) || comandoLote3(t, n) || comandoLote4(t, n) || comandoLote5(t, n);
+  const mais = comandoLote7(t, n) || comandoLote8(t, n) || comandoSequencias(t, n) || comandoMais(t, n) || comandoLote3(t, n) || comandoLote4(t, n) || comandoLote5(t, n);
   if (mais) return mais;
 
   if (/^(?:o que (?:voce|vc) (?:sabe|consegue) fazer|ajuda|quais (?:sao )?(?:as )?(?:suas )?(?:funcoes|comandos)|me ajuda com os comandos)/.test(n)) {
