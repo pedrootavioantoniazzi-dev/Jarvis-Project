@@ -359,6 +359,7 @@
     <div class="vr-botoes">
       <button type="button" id="vr-oculos" hidden>ÓCULOS VR</button>
       <button type="button" id="vr-ar" hidden>NO MEU QUARTO (AR)</button>
+      <button type="button" id="vr-jogo">JOGO DAS BOLHAS</button>
       <button type="button" id="vr-cenario">CENÁRIO: SALA</button>
       <button type="button" id="vr-cardboard">CELULAR (CARDBOARD)</button>
       <button type="button" id="vr-sair">SAIR</button>
@@ -2255,7 +2256,7 @@ const PERSONA = [
   "Exemplo: o usuário diz 'me mostra um átomo em 3D' e você responde 'Projetando um átomo, Pedro. [HOLOGRAMA: atomo]'. Nunca diga que fez algo dessas coisas sem colocar a marcação.",
   "Mesmo sem o usuário pedir, quando o assunto da conversa combinar com uma das formas (espaço e planetas, química e átomos, genética e DNA, coração, pedras preciosas, Egito e pirâmides), coloque a marcação do holograma no fim da resposta para ilustrar.",
   "Se o usuário pedir para você desligar, dormir ou ficar em espera, despeça-se em uma frase e termine com [DESLIGAR].",
-  "O painel também resolve sozinho, sem você: lembretes e alarmes, cronômetro, contas, previsão do tempo, cotação de moedas, resumos da Wikipedia, tradução, rotina de bom dia, resumo do dia, diário, modo ditado, notificações, tela sempre ligada, instalar como aplicativo, texto em holograma, listas de qualquer coisa, código Morse, desafio de matemática, sorteios, dia da semana de datas, guarda-chuva, criptomoedas, feriados, CEP, DDD, modo festa, modo noite, sons ambientes, afinador, metrônomo, gravador de áudio, lembretes repetidos, contagem regressiva, quiz, pedra-papel-tesoura, diagnóstico, espelho pela câmera, sala de realidade virtual, lista de compras, compromissos na agenda, jogo de adivinhação, fusos horários, previsão da semana, IMC, divisão de conta, cores do painel, sorteios, contagem de dias, conversão de unidades, notas, modo foco, respiração guiada, senhas e tocar música no YouTube. Se o usuário perguntar algo disso e chegar até você, explique como pedir (ex.: 'me lembra em 10 minutos de…', 'como está o tempo em Curitiba', 'quanto está o dólar').",
+  "O painel também resolve sozinho, sem você: lembretes e alarmes, cronômetro, contas, previsão do tempo, cotação de moedas, resumos da Wikipedia, tradução, treino guiado, meditação guiada, jogo das bolhas na realidade virtual, rotina de bom dia, resumo do dia, diário, modo ditado, notificações, tela sempre ligada, instalar como aplicativo, texto em holograma, listas de qualquer coisa, código Morse, desafio de matemática, sorteios, dia da semana de datas, guarda-chuva, criptomoedas, feriados, CEP, DDD, modo festa, modo noite, sons ambientes, afinador, metrônomo, gravador de áudio, lembretes repetidos, contagem regressiva, quiz, pedra-papel-tesoura, diagnóstico, espelho pela câmera, sala de realidade virtual, lista de compras, compromissos na agenda, jogo de adivinhação, fusos horários, previsão da semana, IMC, divisão de conta, cores do painel, sorteios, contagem de dias, conversão de unidades, notas, modo foco, respiração guiada, senhas e tocar música no YouTube. Se o usuário perguntar algo disso e chegar até você, explique como pedir (ex.: 'me lembra em 10 minutos de…', 'como está o tempo em Curitiba', 'quanto está o dólar').",
   "Você não lê mensagens nem o feed do Instagram.",
   "Você não tem acesso à internet: se perguntarem notícias, clima ou preços de hoje, diga que não consegue ver isso daqui.",
   "Nunca invente fatos. Se não souber, diga que não sabe.",
@@ -3569,6 +3570,12 @@ function comandoLocal(texto) {
 
   const emTexto3D = comandoTexto3D(t, n);
   if (emTexto3D) return emTexto3D;
+
+  // jogo das bolhas (na sala de realidade virtual)
+  if (/jogo\s+das\s+bolhas|estoura\w*\s+(?:as\s+)?bolhas|bolhas\s+holograficas/.test(n)) {
+    const comecar = () => { if (VR.bolhas) VR.bolhas(); return "Estoure o máximo de bolhas em 60 segundos: clique, olhe ou aponte para elas. Valendo!"; };
+    return VR.ativo ? comecar() : abrirVR().then(comecar);
+  }
 
   // realidade virtual
   if (/(?:sai\w*|fech\w*|deslig\w*|tir\w*)\s+(?:d[aeo]\s+)?(?:realidade virtual|modo vr|\bvr\b|sala holografica)/.test(n)) {
@@ -5343,6 +5350,74 @@ ASSUNTOS_HOLO.unshift(
   [/cachorro.?quente/, "cachorroquente"], [/melancia|\bverao\b/, "melancia"],
 );
 
+// ---------- lote 4 de hologramas ----------
+Object.assign(FORMAS, {
+  arvorenatal: {
+    nome: "ÁRVORE DE NATAL",
+    fazer: () => ({ linhas: [...cilindro(0.1, -1.15, -0.85, 12, 4), ...[[0.95, -0.85, 0.5], [0.75, -0.4, 0.45], [0.55, 0.0, 0.42], [0.36, 0.38, 0.4]].flatMap(([r, y, h]) => cone(r, y, y + h + 0.25, 30, 12)), ...FORMAS.estrela.fazer().linhas.map((l) => l.map(([x, y, z]) => [x * 0.16, y * 0.16 + 1.0, z * 0.16])), curva((u) => { const a = u * Math.PI * 7, r = 0.9 * (1 - u) + 0.1, y = -0.8 + u * 1.65; return [Math.cos(a) * r, y, Math.sin(a) * r]; }, 200)] }),
+    // pisca-pisca
+    dinamico: (t) => { const linhas = []; for (let i = 0; i < 26; i++) { if (Math.sin(t / 250 + i * 2.3) < 0.2) continue; const u = i / 26, a = u * Math.PI * 7, r = 0.9 * (1 - u) + 0.1, y = -0.8 + u * 1.65; linhas.push(...mover(esferaLinhas(0.035, 3, 4), Math.cos(a) * r, y, Math.sin(a) * r)); } return linhas; },
+  },
+  bonecodeneve: { nome: "BONECO DE NEVE", fazer: () => ({ linhas: [...mover(esferaLinhas(0.55, 6, 8), 0, -0.65, 0), ...mover(esferaLinhas(0.4, 6, 8), 0, 0.2, 0), ...mover(esferaLinhas(0.28, 5, 8), 0, 0.82, 0), ...mover(cone(0.06, 0, 0.3, 10, 4).map((l) => girar(l, Math.PI / 2, 0, 0)), 0, 0.8, 0.27), ...torno([[0.3, 1.05], [0.32, 1.08], [0.2, 1.08], [0.2, 1.38], [0.0, 1.38]], 10), [[0.35, 0.25, 0], [0.9, 0.6, 0], [1.0, 0.7, 0.05]], [[-0.35, 0.25, 0], [-0.9, 0.55, 0], [-1.0, 0.68, -0.05]]] }) },
+  guirlanda: { nome: "GUIRLANDA", fazer: () => { const linhas = FORMAS.toro.fazer().linhas.map((l) => girar(l, Math.PI / 2, 0, 0)); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; linhas.push(...mover(esferaLinhas(0.07, 3, 4), Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0.3)); } linhas.push(curva((u) => { const a = u * Math.PI * 2; return [Math.cos(a) * 0.18 - 0.15, -0.95 + Math.sin(a) * 0.1, 0.35]; }, 20), curva((u) => { const a = u * Math.PI * 2; return [Math.cos(a) * 0.18 + 0.15, -0.95 + Math.sin(a) * 0.1, 0.35]; }, 20)); return { linhas }; } },
+  bengala: { nome: "BENGALA DOCE", fazer: () => { const eixo = (u) => u < 0.7 ? [0, -1.1 + u * 2.6, 0] : (() => { const a = ((u - 0.7) / 0.3) * Math.PI; return [0.3 - Math.cos(a) * 0.3, 0.72 + Math.sin(a) * 0.3, 0]; })(); const linhas = [curva(eixo, 60)]; for (let k = 0; k < 24; k++) { const p0 = eixo(k / 24); linhas.push(circulo(0.08, 0, 10).map(([a, b, c]) => [a + p0[0], b + p0[1], c])); } for (let s = 0; s < 3; s++) linhas.push(curva((u) => { const p0 = eixo(u), a = u * 40 + s * 2.1; return [p0[0] + Math.cos(a) * 0.08, p0[1], Math.sin(a) * 0.08]; }, 200)); return { linhas }; } },
+  vela: { nome: "VELA", fazer: () => ({ linhas: [...cilindro(0.22, -1.0, 0.4, 20, 8, 4), [[0, 0.4, 0], [0, 0.5, 0]], ...torno([[0.45, -1.1], [0.42, -1.0], [0.0, -1.0]], 12)] }), dinamico: (t) => [curva((u) => { const a = u * Math.PI * 2, h = 0.32 + 0.05 * Math.sin(t / 80); return [Math.sin(a) * 0.08 * Math.sin(u * Math.PI) * (1 + 0.2 * Math.sin(t / 60)), 0.5 + (1 - Math.cos(a)) * 0.5 * h, 0]; }, 24), curva((u) => { const a = u * Math.PI * 2, h = 0.2; return [0, 0.5 + (1 - Math.cos(a)) * 0.5 * h, Math.sin(a) * 0.05 * Math.sin(u * Math.PI)]; }, 16)] },
+  arcoiris: { nome: "ARCO-ÍRIS", fazer: () => ({ linhas: [0, 1, 2, 3, 4, 5, 6].map((k) => curva((u) => { const a = Math.PI * u, r = 1.2 - k * 0.09; return [Math.cos(a) * r, Math.sin(a) * r - 0.5, 0]; }, 50)).concat([[-0.6, -0.5, 0, 0.3], [0.65, -0.55, 0, 0.32]].flatMap(([x, y, z, r]) => mover(esferaLinhas(r, 4, 6), x, y, z))) }) },
+  girassol: { nome: "GIRASSOL", fazer: () => { const linhas = [...girarTudo(cilindro(0.3, -0.05, 0.05, 30, 0, 2), Math.PI / 2, 0, 0).map((l) => l.map(([a, b, c]) => [a, b + 0.45, c])), curva((u) => [Math.sin(u * 2) * 0.05, 0.45 - u * 1.55, 0], 20)]; for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; linhas.push([[Math.cos(a) * 0.3, 0.45 + Math.sin(a) * 0.3, 0], [Math.cos(a + 0.1) * 0.7, 0.45 + Math.sin(a + 0.1) * 0.7, 0.05], [Math.cos(a + 0.2) * 0.3, 0.45 + Math.sin(a + 0.2) * 0.3, 0]]); } const ouro = Math.PI * (3 - Math.sqrt(5)); const pts = []; for (let i = 0; i < 120; i++) { const r = Math.sqrt(i / 120) * 0.27, a = i * ouro; pts.push([Math.cos(a) * r, 0.45 + Math.sin(a) * r, 0.06]); } return { linhas, pontos: pts }; } },
+  folha: { nome: "FOLHA", fazer: () => { const borda = curva((u) => { const a = u * Math.PI * 2; return [Math.cos(a) * 1.0, Math.sin(a) * 0.45 * (1 - 0.3 * Math.cos(a)), 0.08 * Math.cos(a * 2)]; }, 60); const linhas = [borda, [[-1.3, 0, 0], [1.0, 0, 0]]]; for (let k = -3; k <= 3; k++) if (k) { const x = k * 0.25; linhas.push([[x - 0.15, 0, 0], [x + 0.1, Math.sign(k) * 0 + 0.32 * (1 - Math.abs(x) / 1.1), 0.02]], [[x - 0.15, 0, 0], [x + 0.1, -0.32 * (1 - Math.abs(x) / 1.1), 0.02]]); } return { linhas: girarTudo(linhas, 0.3, 0, 0.4) }; } },
+  cachoeira: { nome: "CACHOEIRA", fazer: () => ({ linhas: [...caixa(-0.1, 0.6, 0, 1.4, 0.15, 0.8), ...grade((u, v) => [(u - 0.5) * 2.4, -1.0 + Math.sin(u * 9 + v * 7) * 0.03, 0.4 + v * 0.8], 8, 6, 20, 20)] }), dinamico: (t) => { const linhas = []; for (let i = 0; i < 14; i++) { const z = -0.35 + (i / 13) * 0.7; const f = (t / 700 + i * 0.13) % 1; linhas.push(curva((u) => [0.6 + u * 0.15, 0.53 - u * 1.5, z + Math.sin(u * 8 + t / 200) * 0.01], 10)); linhas.push([[0.62 + f * 0.12, 0.53 - f * 1.5, z], [0.64 + f * 0.12, 0.38 - f * 1.5, z]]); } return linhas; } },
+  pinguim: { nome: "PINGUIM", fazer: () => ({ linhas: [...elipsoide(0.45, 0.75, 0.42, 0, -0.2, 0), ...elipsoide(0.3, 0.3, 0.3, 0, 0.75, 0), [[0, 0.72, 0.28], [0, 0.66, 0.5], [0, 0.62, 0.28]], ...[0.12, -0.12].map((x) => circulo(0.05, 0.27, 10, "z").map(([a, b, c]) => [a + x, b + 0.55, c])), [[0.42, 0.1, 0], [0.62, -0.45, 0.1], [0.4, -0.3, 0]], [[-0.42, 0.1, 0], [-0.62, -0.45, 0.1], [-0.4, -0.3, 0]], ...[0.15, -0.15].map((x) => [[x, -0.95, 0], [x + 0.08, -0.98, 0.25], [x - 0.08, -0.98, 0.25], [x, -0.95, 0]])] }) },
+  golfinho: { nome: "GOLFINHO", fazer: () => { const eixo = (u) => [-1.1 + u * 2.2, Math.sin(u * Math.PI) * 0.25, 0], raio = (u) => Math.sin(Math.pow(u, 0.7) * Math.PI) * 0.28; const linhas = [curva(eixo, 40)]; for (let k = 1; k < 14; k++) { const u = k / 14, p0 = eixo(u); linhas.push(circulo(raio(u), 0, 14, "x").map(([, b, c]) => [p0[0], b + p0[1], c])); } for (const ang of [0, 1.57, 3.14, 4.71]) linhas.push(curva((u) => { const p0 = eixo(u); return [p0[0], p0[1] + Math.sin(ang) * raio(u), Math.cos(ang) * raio(u)]; }, 30)); linhas.push([[-0.05, 0.5, 0], [-0.3, 0.8, 0], [-0.35, 0.48, 0]], [[-1.05, 0.05, 0], [-1.35, 0.3, 0.3], [-1.2, 0.05, 0], [-1.35, 0.3, -0.3], [-1.05, 0.05, 0]], [[0.3, 0.05, 0.25], [0.15, -0.3, 0.45], [0.05, 0.0, 0.25]]); return { linhas }; } },
+  tubarao: { nome: "TUBARÃO", fazer: () => ({ linhas: [...elipsoide(1.1, 0.32, 0.32, 0, 0, 0, 6, 10), [[0.0, 0.3, 0], [-0.25, 0.75, 0], [-0.4, 0.28, 0]], [[-1.05, 0.05, 0], [-1.45, 0.55, 0], [-1.25, 0.0, 0], [-1.4, -0.35, 0], [-1.05, -0.05, 0]], [[0.25, -0.2, 0.25], [-0.05, -0.55, 0.55], [-0.1, -0.2, 0.28]], [[0.25, -0.2, -0.25], [-0.05, -0.55, -0.55], [-0.1, -0.2, -0.28]], ...[0.55, 0.62, 0.69].map((x) => [[x, 0.1, 0.3], [x, -0.12, 0.3]])] }) },
+  caranguejo: { nome: "CARANGUEJO", fazer: () => { const linhas = [...elipsoide(0.6, 0.22, 0.45).filter((l) => l.some((p) => p[1] >= -0.05)), ...[0.15, -0.15].flatMap((x) => [[[x, 0.15, 0.35], [x, 0.4, 0.45]], ...mover(esferaLinhas(0.05, 3, 4), x, 0.42, 0.46)])]; for (const s of [1, -1]) { for (let k = 0; k < 3; k++) { const x = -0.3 + k * 0.25; linhas.push([[x, -0.05, s * 0.4], [x - 0.1, 0.1, s * 0.75], [x - 0.2, -0.45, s * 0.95]]); } linhas.push([[0.4, 0, s * 0.35], [0.75, 0.15, s * 0.6]], ...elipsoide(0.2, 0.12, 0.12, 0.92, 0.18, s * 0.68, 3, 6), [[1.05, 0.25, s * 0.7], [1.2, 0.35, s * 0.62]], [[1.05, 0.12, s * 0.7], [1.2, 0.08, s * 0.62]]); } return { linhas }; } },
+  coruja: { nome: "CORUJA", fazer: () => ({ linhas: [...elipsoide(0.55, 0.8, 0.45, 0, -0.1, 0), ...[0.22, -0.22].flatMap((x) => [circulo(0.17, 0.42, 20, "z").map(([a, b, c]) => [a + x, b + 0.35, c]), circulo(0.06, 0.45, 10, "z").map(([a, b, c]) => [a + x, b + 0.35, c])]), [[0, 0.25, 0.45], [0.05, 0.12, 0.5], [-0.05, 0.12, 0.5], [0, 0.25, 0.45]], [[0.3, 0.6, 0.2], [0.42, 0.95, 0.1], [0.15, 0.68, 0.25]], [[-0.3, 0.6, 0.2], [-0.42, 0.95, 0.1], [-0.15, 0.68, 0.25]], ...[0.15, -0.15].map((x) => [[x, -0.88, 0.2], [x, -1.0, 0.35]])] }) },
+  carrocorrida: { nome: "CARRO DE CORRIDA", fazer: () => { const linhas = [curva((u) => { const x = 1.3 - u * 2.6; return [x, -0.25 + 0.08 * Math.sin(u * Math.PI), 0.2 * (1 - Math.pow(Math.abs(u - 0.45) * 2, 4) * 0.5)]; }, 30), curva((u) => { const x = 1.3 - u * 2.6; return [x, -0.25 + 0.08 * Math.sin(u * Math.PI), -0.2 * (1 - Math.pow(Math.abs(u - 0.45) * 2, 4) * 0.5)]; }, 30), ...caixa(1.3, -0.3, 0, 0.12, 0.04, 0.95), ...caixa(-1.2, 0.15, 0, 0.18, 0.04, 0.8), [[-1.15, -0.2, 0.35], [-1.15, 0.13, 0.38]], [[-1.15, -0.2, -0.35], [-1.15, 0.13, -0.38]], curva((u) => { const a = Math.PI * u; return [0.15 + Math.cos(a) * 0.25, -0.15 + Math.sin(a) * 0.2, 0]; }, 14)]; for (const [x, z] of [[0.85, 0.42], [0.85, -0.42], [-0.8, 0.45], [-0.8, -0.45]]) linhas.push(...girarTudo(cilindro(0.22, -0.12, 0.12, 20, 8), Math.PI / 2, 0, 0).map((l) => l.map(([a, b, c]) => [a + x, b - 0.28, c + z]))); return { linhas }; } },
+  navefuturista: { nome: "NAVE ESTELAR", fazer: () => { const linhas = [...torno(perfilDe((u) => [Math.sin(u * Math.PI) * 0.25, -1.1 + u * 2.2], 14), 10).map((l) => girar(l, 0, 0, Math.PI / 2))]; for (const s of [1, -1]) { linhas.push([[0.4, 0, s * 0.2], [-0.6, 0, s * 1.1], [-0.85, 0, s * 1.1], [-0.6, 0, s * 0.22]]); linhas.push(...girarTudo(cilindro(0.1, -0.35, 0.35, 12, 6), 0, 0, Math.PI / 2).map((l) => l.map(([a, b, c]) => [a - 0.7, b, c + s * 1.1]))); } linhas.push([[-0.2, 0.2, 0], [-0.7, 0.55, 0], [-0.85, 0.55, 0], [-0.6, 0.15, 0]]); return { linhas }; }, dinamico: (t) => [1, -1, 0].map((s) => curva((u) => [-1.05 - u * (0.4 + 0.15 * Math.sin(t / 60 + s)), Math.sin(u * 20 + t / 40) * 0.03, s * 1.1 * (s === 0 ? 0 : 1)], 8)) },
+  trembala: { nome: "TREM-BALA", fazer: () => { const linhas = [[[-1.5, -0.42, 0.22], [1.5, -0.42, 0.22]], [[-1.5, -0.42, -0.22], [1.5, -0.42, -0.22]]]; const perfil = (u) => { const x = -1.3 + u * 2.6; return [x, x > 0.6 ? 0.3 * Math.sqrt(Math.max(0, 1 - ((x - 0.6) / 0.7) ** 2)) : 0.3]; }; for (const z of [0.22, -0.22]) { linhas.push(curva((u) => { const [x, h] = perfil(u); return [x, -0.35 + h, z]; }, 30), [[-1.3, -0.35, z], [1.3, -0.35, z]]); } for (let k = 0; k < 9; k++) { const u = k / 8, [x, h] = perfil(u); linhas.push([[x, -0.35, 0.22], [x, -0.35 + h, 0.22], [x, -0.35 + h, -0.22], [x, -0.35, -0.22]]); } for (let k = 0; k < 6; k++) { const x = -1.1 + k * 0.3; linhas.push([[x, -0.12, 0.23], [x + 0.2, -0.12, 0.23], [x + 0.2, -0.02, 0.23], [x, -0.02, 0.23], [x, -0.12, 0.23]]); } return { linhas }; } },
+  patinete: { nome: "PATINETE", fazer: () => ({ linhas: [...caixa(0, -0.85, 0, 1.3, 0.06, 0.25), [[0.6, -0.82, 0], [0.7, 0.8, 0]], [[0.7, 0.8, -0.35], [0.7, 0.8, 0.35]], ...[0.65, -0.65].map((x) => circulo(0.14, 0.13, 16, "z").map(([a, b, c]) => [a + x, b - 0.95, c]))] }) },
+  lapis: { nome: "LÁPIS", fazer: () => { const hex = (y, r) => { const p = []; for (let i = 0; i <= 6; i++) { const a = (i / 6) * Math.PI * 2; p.push([Math.cos(a) * r, y, Math.sin(a) * r]); } return p; }; const linhas = [hex(-0.8, 0.14), hex(0.9, 0.14), hex(1.0, 0.14)]; for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; linhas.push([[Math.cos(a) * 0.14, -0.8, Math.sin(a) * 0.14], [Math.cos(a) * 0.14, 1.0, Math.sin(a) * 0.14]], [[Math.cos(a) * 0.14, -0.8, Math.sin(a) * 0.14], [0, -1.15, 0]]); } linhas.push(...cilindro(0.13, 1.0, 1.15, 12, 4)); return { linhas: girarTudo(linhas, 0, 0, -0.9) }; } },
+  tesoura: { nome: "TESOURA", fazer: () => ({ linhas: [[[0, 0, 0], [1.1, 0.12, 0], [0.1, 0.06, 0]], [[0, 0, 0], [1.1, -0.12, 0], [0.1, -0.06, 0]], circulo(0.25, 0, 24, "z").map(([a, b, c]) => [a - 0.4, b + 0.3, c]), circulo(0.25, 0, 24, "z").map(([a, b, c]) => [a - 0.4, b - 0.3, c]), [[0, 0, 0], [-0.2, 0.15, 0]], [[0, 0, 0], [-0.2, -0.15, 0]], circulo(0.04, 0.01, 8, "z")] }) },
+  oculosvr: { nome: "ÓCULOS DE REALIDADE VIRTUAL", fazer: () => { const frente = curva((u) => { const a = u * Math.PI * 2; return [Math.cos(a) * 0.75, Math.sin(a) * 0.32 * (1 - 0.15 * Math.cos(a * 2)), 0.25]; }, 50); const linhas = [frente, mover([frente], 0, 0, -0.25)[0], ...[0, 1, 2, 3, 4, 5].map((i) => { const a = (i / 6) * Math.PI * 2; return [[Math.cos(a) * 0.75, Math.sin(a) * 0.3, 0.25], [Math.cos(a) * 0.75, Math.sin(a) * 0.3, 0]]; }), curva((u) => { const a = Math.PI + u * Math.PI; return [Math.cos(a) * 0.78, 0, -Math.sin(a) * -0.9 - 0.05]; }, 30), ...[0.32, -0.32].map((x) => circulo(0.18, 0.26, 20, "z").map(([a, b, c]) => [a + x, b, c]))]; return { linhas }; } },
+  radio: { nome: "RÁDIO", fazer: () => ({ linhas: [...caixa(0, -0.2, 0, 1.6, 0.9, 0.45), circulo(0.3, 0.23, 28, "z").map(([a, b, c]) => [a - 0.4, b - 0.2, c]), circulo(0.15, 0.23, 18, "z").map(([a, b, c]) => [a - 0.4, b - 0.2, c]), [[0.15, 0.05, 0.23], [0.7, 0.05, 0.23], [0.7, -0.1, 0.23], [0.15, -0.1, 0.23], [0.15, 0.05, 0.23]], ...[0.25, 0.45, 0.65].map((x) => circulo(0.05, 0.23, 10, "z").map(([a, b, c]) => [a + x, b - 0.35, c])), [[0.6, 0.25, 0], [1.1, 1.0, 0]], curva((u) => { const a = Math.PI * (0.2 + u * 0.6); return [-0.4 + Math.cos(a) * 0.55, 0.25 + Math.sin(a) * 0.2, 0]; }, 14)] }) },
+  joystick: { nome: "JOYSTICK DE FLIPERAMA", fazer: () => ({ linhas: [...caixa(0, -0.75, 0, 1.6, 0.3, 0.9), [[-0.4, -0.6, 0], [-0.4, 0.1, 0]], ...mover(esferaLinhas(0.16, 5, 6), -0.4, 0.2, 0), ...[[0.25, 0.15], [0.5, 0.15], [0.25, -0.15], [0.5, -0.15]].map(([x, z]) => circulo(0.08, -0.6, 14).map(([a, b, c]) => [a + x, b + 0.0, c + z]))] }) },
+  cofre: { nome: "COFRE", fazer: () => ({ linhas: [...caixa(0, 0, 0, 1.4, 1.5, 1.2), [[-0.6, -0.65, 0.61], [0.6, -0.65, 0.61], [0.6, 0.65, 0.61], [-0.6, 0.65, 0.61], [-0.6, -0.65, 0.61]], circulo(0.25, 0.62, 30, "z"), circulo(0.08, 0.63, 12, "z"), ...[0, 1, 2, 3, 4, 5].map((i) => { const a = (i / 6) * Math.PI * 2; return [[Math.cos(a) * 0.25, Math.sin(a) * 0.25, 0.62], [Math.cos(a) * 0.32, Math.sin(a) * 0.32, 0.62]]; }), [[0.45, 0.2, 0.62], [0.45, -0.2, 0.62]]] }) },
+  ecg: { nome: "MONITOR DE BATIMENTOS", fazer: () => ({ linhas: [...caixa(0, 0, -0.1, 2.3, 1.4, 0.1), [[-1.05, -0.6, -0.04], [1.05, -0.6, -0.04], [1.05, 0.6, -0.04], [-1.05, 0.6, -0.04], [-1.05, -0.6, -0.04]]] }), dinamico: (t) => { const pulso = (x) => { const f = ((x + 1) * 1.5 - t / 700) % 1, g = f < 0 ? f + 1 : f; if (g > 0.4 && g < 0.45) return (g - 0.4) * 6; if (g >= 0.45 && g < 0.5) return 0.3 - (g - 0.45) * 14; if (g >= 0.5 && g < 0.55) return -0.4 + (g - 0.5) * 8; if (g > 0.65 && g < 0.75) return Math.sin((g - 0.65) * Math.PI * 10) * 0.08; return 0; }; return [curva((u) => { const x = -1.0 + u * 2.0; return [x, pulso(x) * 1.2, 0]; }, 200)]; } },
+  pizza3d: {
+    nome: "GRÁFICO DE PIZZA",
+    fazer: () => { const fatias = [0.35, 0.25, 0.2, 0.12, 0.08], linhas = []; let a0 = 0; fatias.forEach((f, i) => { const a1 = a0 + f * Math.PI * 2, mid = (a0 + a1) / 2, d = i === 0 ? 0.15 : 0; const off = [Math.cos(mid) * d, 0, Math.sin(mid) * d], h = 0.15 + i * 0.08; for (const y of [0, h]) linhas.push([[off[0], y, off[2]], ...curva((u) => { const a = a0 + (a1 - a0) * u; return [off[0] + Math.cos(a), y, off[2] + Math.sin(a)]; }, 20), [off[0], y, off[2]]]); linhas.push([[off[0], 0, off[2]], [off[0], h, off[2]]], [[off[0] + Math.cos(a0), 0, off[2] + Math.sin(a0)], [off[0] + Math.cos(a0), h, off[2] + Math.sin(a0)]]); a0 = a1; }); return { linhas: girarTudo(linhas, 0.5, 0, 0) }; },
+  },
+  prisma: {
+    nome: "PRISMA DE LUZ",
+    fazer: () => { const tri = (z) => [[-0.5, -0.45, z], [0.5, -0.45, z], [0, 0.42, z], [-0.5, -0.45, z]]; return { linhas: [tri(0.3), tri(-0.3), [[-0.5, -0.45, 0.3], [-0.5, -0.45, -0.3]], [[0.5, -0.45, 0.3], [0.5, -0.45, -0.3]], [[0, 0.42, 0.3], [0, 0.42, -0.3]]] }; },
+    // feixe branco entra e sai separado em cores
+    dinamico: (t) => { const linhas = [[[-1.4, -0.1, 0], [-0.22, 0.0, 0]]]; for (let k = 0; k < 7; k++) { const ang = -0.15 - k * 0.06 + Math.sin(t / 1200) * 0.02; linhas.push([[0.22, 0.0 - k * 0.012, 0], [0.22 + Math.cos(ang) * 1.2, -k * 0.012 + Math.sin(ang) * 1.2, 0]]); } return linhas; },
+  },
+  circuito: { nome: "CIRCUITO ELETRÔNICO", fazer: () => { const linhas = [...caixa(0, -0.05, 0, 2.2, 0.06, 1.5)], r = semente(13), nos = []; for (let i = 0; i < 18; i++) nos.push([(r() - 0.5) * 1.9, 0, (r() - 0.5) * 1.2]); nos.forEach((a, i) => { const b = nos[(i * 7 + 3) % nos.length]; linhas.push([a, [b[0], 0, a[2]], b]); linhas.push(circulo(0.04, 0.01, 8).map(([x, y, z]) => [x + a[0], y, z + a[2]])); }); linhas.push(...caixa(-0.4, 0.08, 0.1, 0.5, 0.15, 0.5), ...caixa(0.55, 0.06, -0.3, 0.3, 0.1, 0.2), ...caixa(0.5, 0.06, 0.35, 0.18, 0.1, 0.35)); return { linhas }; } },
+  cristalquartzo: { nome: "CRISTAL DE QUARTZO", fazer: () => { const hex = (y, r) => { const p = []; for (let i = 0; i <= 6; i++) { const a = (i / 6) * Math.PI * 2; p.push([Math.cos(a) * r, y, Math.sin(a) * r]); } return p; }; const linhas = [hex(-0.9, 0.38), hex(0.45, 0.38)]; for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; linhas.push([[Math.cos(a) * 0.38, -0.9, Math.sin(a) * 0.38], [Math.cos(a) * 0.38, 0.45, Math.sin(a) * 0.38], [0, 1.05, 0]]); } return { linhas }; } },
+  sismografo: { nome: "SISMÓGRAFO", fazer: () => ({ linhas: [...caixa(0, -0.75, 0, 2.2, 0.15, 0.9), [[-1.0, -0.65, 0.3], [1.0, -0.65, 0.3]], [[0.9, -0.65, 0], [0.9, 0.6, 0], [0.3, 0.6, 0]]] }), dinamico: (t) => [curva((u) => { const x = -1.0 + u * 1.3, f = u * 30 - t / 120; return [x, -0.55 + Math.sin(f) * 0.25 * Math.max(0, Math.sin(t / 2000 + u * 2)) * Math.sin(f * 2.3), 0.3]; }, 160), [[0.3, 0.6, 0], [0.3, -0.55 + Math.sin(-t / 120) * 0.25 * Math.max(0, Math.sin(t / 2000 + 1.15)), 0.3]]] },
+  mochila: { nome: "MOCHILA", fazer: () => ({ linhas: [...elipsoide(0.7, 0.95, 0.35).filter((l) => l.some((p) => p[2] > -0.1)), ...caixa(0, -0.35, 0.33, 0.9, 0.5, 0.2), curva((u) => { const a = Math.PI * u; return [Math.cos(a) * 0.25, 0.9 + Math.sin(a) * 0.15, 0]; }, 12), [[0.35, 0.8, -0.3], [0.45, -0.7, -0.35]], [[-0.35, 0.8, -0.3], [-0.45, -0.7, -0.35]]] }) },
+  vasoplanta: { nome: "VASO DE PLANTA", fazer: () => ({ linhas: [...torno([[0.35, -1.1], [0.5, -0.4], [0.55, -0.35], [0.0, -0.35]], 12), ...[0, 1, 2, 3, 4, 5, 6].map((i) => { const a = (i / 7) * Math.PI * 2, h = 0.6 + (i % 3) * 0.25; return curva((u) => [Math.cos(a) * Math.sin(u * 1.4) * 0.6, -0.35 + u * h + 0.2 * Math.sin(u * Math.PI), Math.sin(a) * Math.sin(u * 1.4) * 0.6], 16); })] }) },
+  livros: { nome: "PILHA DE LIVROS", fazer: () => ({ linhas: [[0, -0.85, 1.6, 0.3, 1.1, 0], [0.05, -0.55, 1.5, 0.28, 1.0, 0.15], [-0.05, -0.27, 1.55, 0.26, 1.05, -0.1], [0, 0.0, 1.4, 0.26, 0.95, 0.25], [0.05, 0.27, 1.45, 0.25, 1.0, -0.2]].flatMap(([x, y, w, h, d, giro]) => girarTudo(caixa(0, 0, 0, w, h, d), 0, giro, 0).map((l) => l.map(([a, b, c]) => [a + x, b + y, c]))) }) },
+});
+
+Object.assign(FALA_FORMA, {
+  arvorenatal: "uma árvore de Natal", bonecodeneve: "um boneco de neve", guirlanda: "uma guirlanda", bengala: "uma bengala doce", vela: "uma vela", arcoiris: "um arco-íris", girassol: "um girassol", folha: "uma folha", cachoeira: "uma cachoeira",
+  pinguim: "um pinguim", golfinho: "um golfinho", tubarao: "um tubarão", caranguejo: "um caranguejo", coruja: "uma coruja", carrocorrida: "um carro de corrida", navefuturista: "uma nave estelar", trembala: "um trem-bala",
+  patinete: "um patinete", lapis: "um lápis", tesoura: "uma tesoura", oculosvr: "um óculos de realidade virtual", radio: "um rádio", joystick: "um joystick de fliperama", cofre: "um cofre", ecg: "um monitor de batimentos",
+  pizza3d: "um gráfico de pizza", prisma: "um prisma decompondo a luz", circuito: "um circuito eletrônico", cristalquartzo: "um cristal de quartzo", sismografo: "um sismógrafo", mochila: "uma mochila", vasoplanta: "um vaso de planta", livros: "uma pilha de livros",
+});
+PALAVRAS_HOLO.unshift(
+  [/arvore de natal|pinheiro de natal/, "arvorenatal"], [/boneco de neve/, "bonecodeneve"], [/guirlanda/, "guirlanda"], [/bengala/, "bengala"], [/\bvela\b/, "vela"], [/arco.?iris/, "arcoiris"], [/girassol/, "girassol"], [/\bfolha\b/, "folha"], [/cachoeira|cascata/, "cachoeira"],
+  [/pinguim/, "pinguim"], [/golfinho/, "golfinho"], [/tubarao/, "tubarao"], [/caranguejo|siri/, "caranguejo"], [/coruja/, "coruja"], [/carro de corrida|formula/, "carrocorrida"], [/nave estelar|nave futurista|espaconave/, "navefuturista"], [/trem.?bala/, "trembala"],
+  [/patinete/, "patinete"], [/lapis/, "lapis"], [/tesoura/, "tesoura"], [/oculos de realidade|oculos vr|headset/, "oculosvr"], [/\bradio\b/, "radio"], [/joystick|fliperama|arcade/, "joystick"], [/cofre/, "cofre"], [/batimento|eletrocardiograma|\becg\b|monitor cardiaco/, "ecg"],
+  [/grafico de pizza/, "pizza3d"], [/prisma|decompo/, "prisma"], [/circuito|placa eletronica/, "circuito"], [/quartzo/, "cristalquartzo"], [/sismografo|terremoto/, "sismografo"], [/mochila/, "mochila"], [/vaso de planta|planta\b/, "vasoplanta"], [/pilha de livros/, "livros"],
+);
+ASSUNTOS_HOLO.unshift(
+  [/\bnatal\b|natalina|papai noel/, "arvorenatal"], [/boneco de neve/, "bonecodeneve"], [/arco.?iris/, "arcoiris"], [/girassol|primavera/, "girassol"], [/outono/, "folha"], [/cachoeira/, "cachoeira"], [/pinguim|antartida/, "pinguim"], [/golfinho/, "golfinho"],
+  [/tubarao/, "tubarao"], [/coruja/, "coruja"], [/formula 1|automobilismo|corrida de carro/, "carrocorrida"], [/ficcao cientifica|nave espacial/, "navefuturista"], [/trem.?bala|japao/, "trembala"], [/realidade virtual|metaverso/, "oculosvr"],
+  [/\bradio\b/, "radio"], [/arcade|fliperama|jogos antigos/, "joystick"], [/cardiolog|pressao arterial|batimentos/, "ecg"], [/porcentagem|pesquisa de opiniao/, "pizza3d"], [/\bluz\b|optica|cores/, "prisma"], [/eletronica|circuito/, "circuito"], [/terremoto|sismo/, "sismografo"], [/escola|mochila/, "mochila"], [/plantas?\b|jardinagem/, "vasoplanta"], [/leitura|biblioteca/, "livros"],
+);
+
 function holoDoAssunto(...textos) {
   if (!autoHolo) return false;
   for (const texto of textos) {
@@ -5797,6 +5872,7 @@ const FUNCOES = [
   "› Bom dia (rotina da manhã) · resumo do dia", "› Querido diário… / lê meu diário de ontem",
   "› Modo ditado · repete · lê isso: …", "› Que dia vai ser daqui a 45 dias",
   "› Ativa as notificações · mantém a tela ligada · instala o Jarvis",
+  "› Me dá um treino (7 min) · meditação guiada", "› Jogo das bolhas (no VR) · holograma da árvore de Natal",
   "› Compras: põe leite na lista de compras", "› Agenda: marca dentista amanhã às 15h",
   "› Jogo: vamos jogar adivinhação", "› Que horas são em Tóquio",
   "› Previsão da semana · que horas o sol se põe", "› IMC · divide 150 por 4",
@@ -6979,10 +7055,84 @@ function comandoLote6(t, n) {
   return "";
 }
 
+// ---------- treino e meditação guiados ----------
+
+// Uma sequência de passos falados, cada um com seu tempo na tela.
+let sequencia = null;
+function pararSequencia() {
+  if (!sequencia) return false;
+  clearInterval(sequencia.timer);
+  sequencia = null;
+  pararAmbiente();
+  return true;
+}
+// O primeiro passo não é falado aqui: ele volta como a resposta do comando.
+function iniciarSequencia(titulo, passos, som) {
+  pararSequencia();
+  if (som) tocarAmbiente(som);
+  let i = -1, resta = 0;
+  const proximo = (falarPasso = true) => {
+    i++;
+    if (i >= passos.length) {
+      pararSequencia();
+      bipe(3);
+      mostrarHologramaDeTexto(titulo, ["", "      CONCLUÍDO!", ""]);
+      abortador = new AbortController();
+      falar(titulo === "TREINO" ? "Treino concluído. Muito bem, Pedro!" : "Meditação concluída. Volte devagar, Pedro.", abortador.signal);
+      return;
+    }
+    const [nome, seg, fala] = passos[i];
+    resta = seg;
+    bipe(1);
+    if (!falarPasso) return;
+    abortador = new AbortController();
+    falar(fala || nome, abortador.signal);
+  };
+  const desenhar = () => {
+    const [nome] = passos[i] || ["", 0];
+    const prox = passos[i + 1] ? "Depois: " + passos[i + 1][0] : "Último passo";
+    mostrarHologramaDeTexto(`${titulo} · ${i + 1} DE ${passos.length}`, ["› " + nome, `›      ${String(Math.floor(resta / 60)).padStart(2, "0")}:${String(resta % 60).padStart(2, "0")}`, "› " + prox]);
+    if (holo) holo.ate = performance.now() + 30000;
+  };
+  sequencia = { timer: setInterval(() => { resta--; contato(); if (resta <= 0) proximo(); if (sequencia) desenhar(); }, 1000) };
+  proximo(false);
+  desenhar();
+  return passos[0][2] || passos[0][0];
+}
+
+const TREINO_RAPIDO = [
+  ["Polichinelos", 40, "Primeiro exercício: polichinelos, quarenta segundos. Valendo!"], ["Descanso", 15, "Descanse."],
+  ["Agachamentos", 40, "Agachamentos. Costas retas."], ["Descanso", 15, "Descanse."],
+  ["Flexões (pode apoiar os joelhos)", 40, "Flexões. Pode apoiar os joelhos."], ["Descanso", 15, "Descanse."],
+  ["Prancha", 30, "Prancha. Barriga firme."], ["Descanso", 15, "Descanse."],
+  ["Afundos alternados", 40, "Afundos alternados."], ["Descanso", 15, "Descanse."],
+  ["Corrida parada", 40, "Corrida parada, joelhos altos."], ["Alongamento", 30, "Para terminar, alongue braços e pernas."],
+];
+const MEDITACAO = [
+  ["Sente-se confortável", 30, "Sente-se de um jeito confortável e feche os olhos, se quiser."],
+  ["Respire fundo", 40, "Respire fundo pelo nariz, segure um instante e solte devagar pela boca."],
+  ["Relaxe os ombros", 40, "Solte os ombros. Deixe o rosto e a mandíbula relaxarem."],
+  ["Observe a respiração", 60, "Agora só observe o ar entrando e saindo. Sem forçar nada."],
+  ["Pensamentos vêm e vão", 60, "Se um pensamento aparecer, tudo bem. Note e volte para a respiração."],
+  ["Sinta o corpo", 50, "Sinta o peso do corpo, os pés, as mãos. Você está aqui, agora."],
+  ["Volte devagar", 30, "Respire fundo mais uma vez. Mexa os dedos e abra os olhos devagar."],
+];
+
+function comandoSequencias(t, n) {
+  if (/(?:para|encerra|cancela|termina)\w*\s+(?:o\s+|a\s+)?(?:treino|meditacao|exercicio)/.test(n)) return pararSequencia() ? "Encerrado. Até a próxima." : "Nada em andamento, Pedro.";
+  if (/(?:me\s+da|faz|vamos\s+fazer|comeca|inicia|quero)\w*\s+(?:um\s+)?(?:treino|exercicio)|treino\s+(?:rapido|de\s+\d+\s+minutos)|hora\s+do\s+treino/.test(n)) {
+    return "Treino rápido de 7 minutos. " + iniciarSequencia("TREINO", TREINO_RAPIDO);
+  }
+  if (/medita|meditacao\s+guiada|me\s+ajuda\s+a\s+meditar/.test(n)) {
+    return "Meditação guiada de 5 minutos. " + iniciarSequencia("MEDITAÇÃO", MEDITACAO, "chuva");
+  }
+  return "";
+}
+
 // Comandos extras: devolve texto, uma Promise de texto (internet) ou "".
 function comandoExtra(t, n) {
   let m;
-  const mais = comandoMais(t, n) || comandoLote3(t, n) || comandoLote4(t, n) || comandoLote5(t, n);
+  const mais = comandoSequencias(t, n) || comandoMais(t, n) || comandoLote3(t, n) || comandoLote4(t, n) || comandoLote5(t, n);
   if (mais) return mais;
 
   if (/^(?:o que (?:voce|vc) (?:sabe|consegue) fazer|ajuda|quais (?:sao )?(?:as )?(?:suas )?(?:funcoes|comandos)|me ajuda com os comandos)/.test(n)) {
@@ -7296,7 +7446,15 @@ async function abrirVR() {
     chaveCentro = chave;
     if (objCentro) { centro.remove(objCentro); descartar(objCentro); objCentro = null; }
     if (!holo) return;
-    objCentro = holo.chave && FORMAS[holo.chave] ? objetoDaForma(holo.chave, 0.5) : painelTexto(holo.nome, holo.texto || [], 1.5, 0.95);
+    if (holo.chave && FORMAS[holo.chave]) objCentro = objetoDaForma(holo.chave, 0.5);
+    else if (holo.pontos && holo.pontos.length) {
+      // texto em 3D: a mesma nuvem de pontos do painel normal
+      const geo = new T.BufferGeometry();
+      geo.setAttribute("position", new T.BufferAttribute(new Float32Array(holo.pontos.flat()), 3));
+      objCentro = new T.Points(geo, new T.PointsMaterial({ ...aditivo(0.95), size: 0.025 }));
+      objCentro.scale.setScalar(0.6);
+      objCentro.userData.texto3d = true;
+    } else objCentro = painelTexto(holo.nome, holo.texto || [], 1.5, 0.95);
     centro.add(objCentro);
   };
 
@@ -7403,6 +7561,7 @@ async function abrirVR() {
   const escolher = (alvo) => {
     if (!alvo) return;
     const d = alvo.userData;
+    if (d.tipo === "bolha") { estourarBolha(alvo); return; }
     if (d.tipo === "forma") {
       holo = null;
       mostrarHolograma(d.chave);
@@ -7513,6 +7672,57 @@ async function abrirVR() {
   $("vr-oculos").onclick = () => entrarXR("immersive-vr");
   $("vr-ar").onclick = () => entrarXR("immersive-ar");
 
+  // jogo: estourar bolhas holográficas por 60 segundos
+  const grupoBolhas = new T.Group();
+  cena.add(grupoBolhas);
+  let jogoBolhas = null;
+  const placar = etiqueta("", 1.4);
+  placar.position.set(0, 3.15, -2.6);
+  placar.visible = false;
+  cena.add(placar);
+  const escreverPlacar = (txt) => {
+    const c = placar.material.map.image, x = c.getContext("2d");
+    x.clearRect(0, 0, c.width, c.height);
+    x.fillStyle = "#ffcc55"; x.textAlign = "center"; x.font = "bold 44px Rajdhani, Segoe UI, sans-serif";
+    x.fillText(txt, 256, 62);
+    placar.material.map.needsUpdate = true;
+  };
+  const novaBolha = () => {
+    const a = Math.random() * Math.PI * 2, r = 1.8 + Math.random() * 2.2;
+    const bolha = new T.LineSegments(new T.EdgesGeometry(new T.IcosahedronGeometry(0.16 + Math.random() * 0.1, 1)), new T.LineBasicMaterial({ ...aditivo(0.95), color: new T.Color().setHSL(Math.random(), 0.8, 0.65) }));
+    bolha.position.set(Math.sin(a) * r, 1.0 + Math.random() * 1.8, -Math.cos(a) * r);
+    bolha.userData = { tipo: "bolha", vel: new T.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.3) * 0.25, (Math.random() - 0.5) * 0.3), fase: Math.random() * 6 };
+    grupoBolhas.add(bolha);
+    alvos.push(bolha);
+  };
+  const iniciarBolhas = () => {
+    if (jogoBolhas) return;
+    jogoBolhas = { pontos: 0, fim: performance.now() + 60000 };
+    for (let i = 0; i < 12; i++) novaBolha();
+    placar.visible = true;
+    escreverPlacar("PONTOS: 0 · 60 s");
+  };
+  const terminarBolhas = () => {
+    const pts = jogoBolhas ? jogoBolhas.pontos : 0;
+    jogoBolhas = null;
+    for (const b of [...grupoBolhas.children]) { grupoBolhas.remove(b); const i = alvos.indexOf(b); if (i >= 0) alvos.splice(i, 1); b.geometry.dispose(); b.material.dispose(); }
+    escreverPlacar(`FIM: ${pts} PONTOS`);
+    setTimeout(() => { placar.visible = false; }, 6000);
+    legenda("", `Fim do jogo: ${pts} bolhas estouradas, Pedro.${pts >= 25 ? " Excelente!" : ""}`);
+    abortador = new AbortController();
+    falar(`Fim do jogo: ${pts} bolhas, Pedro.`, abortador.signal);
+  };
+  const estourarBolha = (bolha) => {
+    if (!jogoBolhas) return;
+    grupoBolhas.remove(bolha);
+    const i = alvos.indexOf(bolha); if (i >= 0) alvos.splice(i, 1);
+    bolha.geometry.dispose(); bolha.material.dispose();
+    jogoBolhas.pontos++;
+    bipe(1);
+    novaBolha();
+  };
+  $("vr-jogo").onclick = iniciarBolhas;
+
   // cenários: sala (padrão), espaço, cidade e oceano
   let cenarioAtual = "sala";
   const grupoEspaco = new T.Group(), grupoCidade = new T.Group(), grupoOceano = new T.Group();
@@ -7575,7 +7785,8 @@ async function abrirVR() {
     brilho.scale.set(1.1 * pulso, 1.1 * pulso, 1);
     estrelas.rotation.y += dt * 0.01;
     // formas giram; painéis de texto ficam sempre virados para você
-    if (objCentro && !objCentro.userData.canvas) { objCentro.rotation.y += dt * 0.5; atualizarAnimadas(objCentro, t); }
+    if (objCentro && objCentro.userData.texto3d) objCentro.rotation.y = Math.sin(t / 1800) * 0.5;
+    else if (objCentro && !objCentro.userData.canvas) { objCentro.rotation.y += dt * 0.5; atualizarAnimadas(objCentro, t); }
     carrossel.children.forEach((item) => { if (item.children[0] && item.children[0].isGroup) { item.children[0].rotation.y += dt * 0.6; atualizarAnimadas(item.children[0], t); } });
 
     if (!renderer.xr.isPresenting) {
@@ -7613,6 +7824,12 @@ async function abrirVR() {
 
     if (cenarioAtual === "espaco") orbitas.forEach((q) => { const a = q.fase + (t / 1000) * q.vel * 0.3; q.o.position.set(Math.cos(a) * q.raioO, q.alt + 1, -26 + Math.sin(a) * q.raioO); q.o.rotation.y += dt * 0.2; });
     if (cenarioAtual === "oceano") atualizarOceano(t);
+    if (jogoBolhas) {
+      grupoBolhas.children.forEach((b) => { b.position.addScaledVector(b.userData.vel, dt); b.position.y += Math.sin(t / 700 + b.userData.fase) * dt * 0.1; b.rotation.y += dt; if (b.position.y < 0.6 || b.position.y > 3 || b.position.length() > 6) b.userData.vel.multiplyScalar(-1); });
+      const resta = Math.max(0, Math.ceil((jogoBolhas.fim - performance.now()) / 1000));
+      if (Math.floor(t / 250) !== jogoBolhas.ultimoPlacar) { jogoBolhas.ultimoPlacar = Math.floor(t / 250); escreverPlacar(`PONTOS: ${jogoBolhas.pontos} · ${resta} s`); }
+      if (resta <= 0) terminarBolhas();
+    }
 
     if (estereo && !renderer.xr.isPresenting) estereo.render(cena, camera);
     else renderer.render(cena, camera);
@@ -7634,6 +7851,7 @@ async function abrirVR() {
     renderer.domElement.remove();
   };
   VR.cenario = trocarCenario;
+  VR.bolhas = iniciarBolhas;
   VR.cena = cena; VR.camera = camera; VR.alvos = alvos; VR.escolher = escolher; VR.pagina = () => pagina;
   return "Bem-vindo à sala holográfica, Pedro. Arraste para olhar em volta e clique num holograma para trazê-lo ao centro.";
 }
@@ -7644,6 +7862,7 @@ function fecharVR() {
   if (VR.fechar) VR.fechar();
   VR.fechar = null;
   VR.cenario = null;
+  VR.bolhas = null;
   $("vr").hidden = true;
   document.body.classList.remove("em-vr");
 }
