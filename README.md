@@ -25,11 +25,21 @@ salvo só no seu navegador.
 
 - Mãos livres: ouve até você fazer uma pausa; em espera (vermelho) depois de
   1 minuto ou quando você diz "desligar"; duas palmas ligam de novo.
-- 64 hologramas 3D que aparecem sozinhos conforme o assunto (arraste para girar).
+- 228 hologramas 3D que aparecem sozinhos conforme o assunto (arraste para girar).
 - Lembretes, alarmes e cronômetro; calculadora; previsão do tempo
   (Open-Meteo); cotação de moedas (Frankfurter); resumos da Wikipédia.
 - Abre sites por voz (YouTube, TikTok, Instagram, WhatsApp…) e toca música no YouTube.
 - Realidade virtual: sala holográfica em 3D no PC, no celular (Cardboard) e em
-  óculos de VR/AR (WebXR), com cenários de espaço, cidade e oceano.
+  óculos de VR/AR (WebXR), com cenários de espaço, cidade, oceano, montanhas,
+  aurora boreal e chuva digital; piano, desenho no ar, jogo das bolhas e fogos.
+- Jogos: jogo da velha, forca, cobrinha, sequência de cores, quiz e adivinhação.
+- Ferramentas: quadro de desenho, piano, visualizador de som, QR code, gravar a
+  tela, ler/traduzir o que foi copiado, leitura rápida, treino e meditação guiados.
+- Dados ao vivo: fase da lua, Estação Espacial, terremotos, aconteceu neste dia,
+  qualidade do ar, teste de internet, bitcoin, feriados, CEP.
+- Vida pessoal: gastos e orçamento, aniversários, contatos (mensagem pronta no
+  WhatsApp e e-mail no Gmail), sono, hábitos, diário, agenda e listas.
+- Backup: "faz um backup" baixa os dados do Jarvis; "restaura o backup" traz de volta.
+- Tudo roda no navegador: nada é instalado nem acessado no computador.
 - Pode ser instalado como aplicativo e abre sem internet.
 - Diga "o que você sabe fazer" para ver tudo.
