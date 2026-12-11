@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>J.A.R.V.I.S.</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#02060c">
+<link rel="apple-touch-icon" href="icone-192.png">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%2302060c' stroke='%235fd4ff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%235fd4ff'/%3E%3C/svg%3E">
 <style>
@@ -2252,7 +2255,7 @@ const PERSONA = [
   "Exemplo: o usuário diz 'me mostra um átomo em 3D' e você responde 'Projetando um átomo, Pedro. [HOLOGRAMA: atomo]'. Nunca diga que fez algo dessas coisas sem colocar a marcação.",
   "Mesmo sem o usuário pedir, quando o assunto da conversa combinar com uma das formas (espaço e planetas, química e átomos, genética e DNA, coração, pedras preciosas, Egito e pirâmides), coloque a marcação do holograma no fim da resposta para ilustrar.",
   "Se o usuário pedir para você desligar, dormir ou ficar em espera, despeça-se em uma frase e termine com [DESLIGAR].",
-  "O painel também resolve sozinho, sem você: lembretes e alarmes, cronômetro, contas, previsão do tempo, cotação de moedas, resumos da Wikipedia, tradução, texto em holograma, listas de qualquer coisa, código Morse, desafio de matemática, sorteios, dia da semana de datas, guarda-chuva, criptomoedas, feriados, CEP, DDD, modo festa, modo noite, sons ambientes, afinador, metrônomo, gravador de áudio, lembretes repetidos, contagem regressiva, quiz, pedra-papel-tesoura, diagnóstico, espelho pela câmera, sala de realidade virtual, lista de compras, compromissos na agenda, jogo de adivinhação, fusos horários, previsão da semana, IMC, divisão de conta, cores do painel, sorteios, contagem de dias, conversão de unidades, notas, modo foco, respiração guiada, senhas e tocar música no YouTube. Se o usuário perguntar algo disso e chegar até você, explique como pedir (ex.: 'me lembra em 10 minutos de…', 'como está o tempo em Curitiba', 'quanto está o dólar').",
+  "O painel também resolve sozinho, sem você: lembretes e alarmes, cronômetro, contas, previsão do tempo, cotação de moedas, resumos da Wikipedia, tradução, rotina de bom dia, resumo do dia, diário, modo ditado, notificações, tela sempre ligada, instalar como aplicativo, texto em holograma, listas de qualquer coisa, código Morse, desafio de matemática, sorteios, dia da semana de datas, guarda-chuva, criptomoedas, feriados, CEP, DDD, modo festa, modo noite, sons ambientes, afinador, metrônomo, gravador de áudio, lembretes repetidos, contagem regressiva, quiz, pedra-papel-tesoura, diagnóstico, espelho pela câmera, sala de realidade virtual, lista de compras, compromissos na agenda, jogo de adivinhação, fusos horários, previsão da semana, IMC, divisão de conta, cores do painel, sorteios, contagem de dias, conversão de unidades, notas, modo foco, respiração guiada, senhas e tocar música no YouTube. Se o usuário perguntar algo disso e chegar até você, explique como pedir (ex.: 'me lembra em 10 minutos de…', 'como está o tempo em Curitiba', 'quanto está o dólar').",
   "Você não lê mensagens nem o feed do Instagram.",
   "Você não tem acesso à internet: se perguntarem notícias, clima ou preços de hoje, diga que não consegue ver isso daqui.",
   "Nunca invente fatos. Se não souber, diga que não sabe.",
@@ -2549,6 +2552,7 @@ async function perguntar(texto, porVoz) {
     if (local && !holo) holoDoAssunto(texto, local);
   }
   if (local) {
+    ultimaResposta = local;
     legenda(texto, local);
     abortador = new AbortController();
     const sinalLocal = abortador.signal;
@@ -2611,6 +2615,7 @@ async function perguntar(texto, porVoz) {
     return;
   }
   historico.push({ role: "assistant", content: resposta });
+  ultimaResposta = resposta;
   legenda(texto, resposta || "(sem resposta)");
   await falar(resposta, sinal);
   if (dormirDepois) { dormirDepois = false; dormir(); return; }
@@ -3558,6 +3563,9 @@ function comandoLocal(texto) {
     dormirDepois = true;
     return "Até logo, Pedro. Bata duas palmas quando precisar de mim.";
   }
+
+  const doLote6 = comandoLote6(t, n);
+  if (doLote6) return doLote6;
 
   const emTexto3D = comandoTexto3D(t, n);
   if (emTexto3D) return emTexto3D;
@@ -5624,6 +5632,7 @@ function dispararLembrete(l) {
     criarLembrete(proxima, l.texto, l.intervalo);
   }
   const aviso = l.texto ? `Pedro, lembrete: ${l.texto}.` : "Pedro, o tempo acabou.";
+  notificar(aviso);
   if (travado) {
     // passa por cima da trava: toca, mostra e fala, mas continua travado
     const hora = new Date(l.quando).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -5785,6 +5794,9 @@ const FUNCOES = [
   "› Preciso de guarda-chuva hoje? · quanto está o bitcoin",
   "› Próximos feriados · CEP 01001-000 · DDD 41",
   "› Modo festa · modo noite · cenário espaço/cidade/oceano (no VR)",
+  "› Bom dia (rotina da manhã) · resumo do dia", "› Querido diário… / lê meu diário de ontem",
+  "› Modo ditado · repete · lê isso: …", "› Que dia vai ser daqui a 45 dias",
+  "› Ativa as notificações · mantém a tela ligada · instala o Jarvis",
   "› Compras: põe leite na lista de compras", "› Agenda: marca dentista amanhã às 15h",
   "› Jogo: vamos jogar adivinhação", "› Que horas são em Tóquio",
   "› Previsão da semana · que horas o sol se põe", "› IMC · divide 150 por 4",
@@ -6839,6 +6851,134 @@ function comandoLote5(t, n) {
   return "";
 }
 
+// ---------- lote 6 de funções ----------
+
+// --- notificações do sistema (quando a página está escondida) ---
+function notificar(texto) {
+  if (!("Notification" in window) || Notification.permission !== "granted" || !document.hidden) return;
+  try { new Notification("J.A.R.V.I.S.", { body: texto, tag: "jarvis", renotify: true }); } catch (e) { /* alguns celulares só notificam pelo app instalado */ }
+}
+
+// --- tela sempre ligada ---
+let travaTela = null;
+async function manterTelaLigada(ligar) {
+  if (!ligar) { if (travaTela) { await travaTela.release().catch(() => {}); travaTela = null; } return "A tela pode apagar de novo."; }
+  if (!navigator.wakeLock) return "Este navegador não deixa manter a tela ligada.";
+  try {
+    travaTela = await navigator.wakeLock.request("screen");
+    gravar("jarvis.tela-ligada", "1");
+    return "A tela vai ficar ligada enquanto o Jarvis estiver aberto.";
+  } catch (e) { return "Não consegui manter a tela ligada agora."; }
+}
+document.addEventListener("visibilitychange", () => {
+  // o navegador solta a trava quando a aba some; pega de novo ao voltar
+  if (!document.hidden && ler("jarvis.tela-ligada", "0") === "1" && !travaTela) manterTelaLigada(true);
+});
+
+// --- diário ---
+const CHAVE_DIARIO = "jarvis.diario";
+let diario = lerJson(CHAVE_DIARIO);
+
+// --- ditado: tudo que você falar vira texto até dizer "para o ditado" ---
+let ditado = null;
+
+// --- última resposta (para "repete") ---
+let ultimaResposta = "";
+
+function diaDe(ms) { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); }
+
+async function rotinaBomDia() {
+  const partes = [`Bom dia, Pedro! Hoje é ${new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}.`];
+  const cidade = ler("jarvis.cidade", "");
+  if (cidade) { try { partes.push((await previsaoDoTempo(cidade, false)).replace(/^Agora faz/, "Lá fora faz")); } catch (e) { /* sem internet */ } }
+  const hoje = diaDe(Date.now()), amanha = hoje + 86400000;
+  const compromissos = lembretes.filter((l) => l.quando >= Date.now() && l.quando < amanha && !/^em 15 minutos/.test(l.texto || "")).sort((a, b) => a.quando - b.quando);
+  if (compromissos.length) partes.push(`Na agenda de hoje: ${compromissos.map((l) => new Date(l.quando).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + " " + (l.texto || "alarme")).join("; ")}.`);
+  const abertas = tarefas.filter((t) => !t.feita);
+  partes.push(abertas.length ? `Você tem ${abertas.length} ${abertas.length === 1 ? "pendência" : "pendências"}, começando por ${abertas[0].texto}.` : "Nenhuma pendência. Dia livre.");
+  mostrarHolograma("sol");
+  return partes.join(" ");
+}
+
+function comandoLote6(t, n) {
+  let m;
+
+  // ditado em andamento: o texto vai para o ditado, não vira comando
+  if (ditado) {
+    if (/(?:para|termina|encerra|fim)\w*\s+(?:o\s+)?ditado|^fim do ditado$/.test(n)) {
+      const texto = ditado.partes.join(" ").trim();
+      ditado = null;
+      if (!texto) return "Ditado vazio, nada salvo.";
+      notas.push({ texto: texto.slice(0, 2000), quando: Date.now() });
+      gravar(CHAVE_NOTAS, JSON.stringify(notas));
+      mostrarHologramaDeTexto("DITADO SALVO", texto.match(/.{1,40}(\s|$)/g).slice(0, 8).map((l) => "› " + l.trim()));
+      try { navigator.clipboard.writeText(texto).catch(() => {}); } catch (e) { /* sem área de transferência */ }
+      return `Ditado salvo nas notas, com ${texto.split(/\s+/).length} palavras.`;
+    }
+    ditado.partes.push(t);
+    mostrarHologramaDeTexto("DITADO", ditado.partes.slice(-6).map((l) => "› " + l));
+    return "Anotado.";
+  }
+  if (/modo\s+ditado|comeca\w*\s+(?:o\s+|um\s+)?ditado|vou\s+ditar/.test(n)) { ditado = { partes: [] }; return 'Modo ditado. Pode falar; diga "para o ditado" quando terminar.'; }
+
+  // bom dia e resumo do dia
+  if (/^(?:jarvis\s+)?bom\s+dia(?:\s+jarvis)?$|rotina\s+(?:da\s+)?manha|briefing/.test(n)) return rotinaBomDia();
+  if (/resumo\s+do\s+dia|como\s+foi\s+(?:o\s+)?meu\s+dia|balanco\s+do\s+dia/.test(n)) {
+    const feitas = tarefas.filter((x) => x.feita).length, abertas = tarefas.length - feitas;
+    const notasHoje = notas.filter((x) => x.quando >= diaDe(Date.now())).length;
+    const entradaHoje = diario.some((x) => x.quando >= diaDe(Date.now()));
+    mostrarHologramaDeTexto("RESUMO DO DIA", [`› Pendências feitas: ${feitas}`, `› Ainda abertas: ${abertas}`, `› Notas de hoje: ${notasHoje}`, `› Lembretes marcados: ${lembretes.length}`, `› Diário: ${entradaHoje ? "escrito" : "ainda não escrito"}`]);
+    return `Hoje: ${feitas} ${feitas === 1 ? "pendência feita" : "pendências feitas"}, ${abertas} em aberto e ${notasHoje} ${notasHoje === 1 ? "nota" : "notas"}.${entradaHoje ? "" : ' Quer escrever no diário? Diga "querido diário" e o que aconteceu.'}`;
+  }
+
+  // diário
+  m = t.match(/^(?:jarvis[,\s]+)?(?:querido\s+di[aá]rio|escreve\s+no\s+(?:meu\s+)?di[aá]rio|di[aá]rio)[,:]?\s+(.+)$/i);
+  if (m) {
+    diario.push({ texto: m[1].trim().slice(0, 2000), quando: Date.now() });
+    gravar(CHAVE_DIARIO, JSON.stringify(diario));
+    return "Guardei no seu diário, Pedro.";
+  }
+  m = n.match(/(?:le|leia|mostra|o que escrevi)\w*\s+(?:no\s+)?(?:meu\s+)?diario(?:\s+de\s+(hoje|ontem|anteontem))?/);
+  if (m) {
+    const dias = { hoje: 0, ontem: 1, anteontem: 2 }[m[1] || "hoje"];
+    const ini = diaDe(Date.now()) - dias * 86400000, fim = ini + 86400000;
+    const entradas = diario.filter((x) => x.quando >= ini && x.quando < fim);
+    if (!entradas.length) return `Nada no diário ${m[1] ? "de " + m[1] : "de hoje"}, Pedro.`;
+    mostrarHologramaDeTexto("DIÁRIO · " + new Date(ini).toLocaleDateString("pt-BR"), entradas.map((x) => "› " + x.texto));
+    return entradas.map((x) => x.texto).join(" ");
+  }
+
+  // datas relativas: "que dia vai ser daqui a 45 dias"
+  m = n.match(/(?:que\s+dia\s+(?:vai\s+ser|sera|e)|qual\s+(?:a\s+)?data)\s+daqui\s+a\s+(\d+)\s+(dias?|semanas?|meses|mes)/);
+  if (m) {
+    const d = new Date(), q = Number(m[1]);
+    if (m[2].startsWith("sem")) d.setDate(d.getDate() + q * 7);
+    else if (m[2].startsWith("mes")) d.setMonth(d.getMonth() + q);
+    else d.setDate(d.getDate() + q);
+    return `Daqui a ${q} ${m[2]} vai ser ${d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}.`;
+  }
+
+  // repetir e ler em voz alta
+  if (/^(?:repete|repita|o que (?:voce|vc) disse|fala de novo|como\??)$/.test(n)) return ultimaResposta || "Ainda não falei nada, Pedro.";
+  m = t.match(/^(?:jarvis[,\s]+)?(?:l[eê]|leia|fala|diz)\s+(?:isso|isto|em\s+voz\s+alta)[:,]?\s+(.+)$/i);
+  if (m) return m[1];
+
+  // notificações e tela ligada
+  if (/(?:ativa|liga|permite|quero)\w*\s+(?:as\s+)?notificacoes/.test(n)) {
+    if (!("Notification" in window)) return "Este navegador não tem notificações.";
+    return Notification.requestPermission().then((r) => r === "granted" ? "Notificações ativadas: os lembretes aparecem mesmo com o Jarvis minimizado." : "As notificações foram bloqueadas. Dá para liberar no cadeado ao lado do endereço.");
+  }
+  if (/(?:mantem|mantenha|deixa)\s+(?:a\s+)?tela\s+(?:sempre\s+)?ligada|nao\s+deixa\s+(?:a\s+tela\s+)?apagar/.test(n)) return manterTelaLigada(true);
+  if (/(?:pode|deixa)\s+(?:a\s+)?tela\s+apagar|solta\s+a\s+tela/.test(n)) { gravar("jarvis.tela-ligada", "0"); return manterTelaLigada(false); }
+
+  // instalar como aplicativo
+  if (/instala\w*\s+(?:o\s+)?(?:jarvis|app|aplicativo)|virar\s+(?:um\s+)?aplicativo/.test(n)) {
+    if (window.pedidoInstalar) { window.pedidoInstalar.prompt(); return "Confirme na janela do navegador para instalar o Jarvis."; }
+    return 'No Chrome: menu ⋮, "Transmitir, salvar e compartilhar", "Instalar página como app". No celular: menu ⋮, "Adicionar à tela inicial".';
+  }
+  return "";
+}
+
 // Comandos extras: devolve texto, uma Promise de texto (internet) ou "".
 function comandoExtra(t, n) {
   let m;
@@ -7736,6 +7876,10 @@ desenharTarefas();
 salvarMemoria();
 aplicarTema(tema);
 if (ler("jarvis.noite", "0") === "1") document.body.classList.add("noite");
+if (ler("jarvis.tela-ligada", "0") === "1") manterTelaLigada(true);
+// aplicativo instalável e que abre sem internet (só no site, não aberto como arquivo)
+if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.pedidoInstalar = e; });
 carregarVozes();
 if (nomeVoz === PIPER && piperDisponivel()) setTimeout(() => prepararPiper().catch(() => {}), 1500);
 requestAnimationFrame(desenhar);

@@ -29,4 +29,7 @@ salvo só no seu navegador.
 - Lembretes, alarmes e cronômetro; calculadora; previsão do tempo
   (Open-Meteo); cotação de moedas (Frankfurter); resumos da Wikipédia.
 - Abre sites por voz (YouTube, TikTok, Instagram, WhatsApp…) e toca música no YouTube.
+- Realidade virtual: sala holográfica em 3D no PC, no celular (Cardboard) e em
+  óculos de VR/AR (WebXR), com cenários de espaço, cidade e oceano.
+- Pode ser instalado como aplicativo e abre sem internet.
 - Diga "o que você sabe fazer" para ver tudo.
