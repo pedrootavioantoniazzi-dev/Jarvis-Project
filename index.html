@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>J.A.R.V.I.S.</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%2302060c' stroke='%235fd4ff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%235fd4ff'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -45,6 +46,22 @@
   }
 
   canvas#hud { position: fixed; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+
+  /* Sala holográfica em realidade virtual */
+  .vr { position: fixed; inset: 0; z-index: 40; background: #02060c; }
+  .vr[hidden] { display: none; }
+  .vr-tela { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .vr-barra { position: absolute; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 12px 16px; background: linear-gradient(rgba(2, 6, 12, 0.85), transparent); pointer-events: none; }
+  .vr-titulo { font-size: 13px; letter-spacing: 0.4em; color: var(--ciano); text-shadow: 0 0 10px var(--ciano-fraco); }
+  .vr-botoes { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: auto; }
+  .vr-botoes button { height: 36px; padding: 0 12px; border: 1px solid var(--ciano-linha); background: rgba(4, 18, 31, 0.8); color: var(--ciano); font: 600 11px var(--fonte); letter-spacing: 0.16em; cursor: pointer; }
+  .vr-botoes button:hover { border-color: var(--ciano); }
+  .vr-botoes button[hidden] { display: none; }
+  .vr-dica { position: absolute; bottom: 10px; left: 0; right: 0; margin: 0; text-align: center; color: var(--texto-fraco); font-size: 12px; letter-spacing: 0.1em; pointer-events: none; padding: 0 16px; }
+  .vr-carregando { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: var(--ciano); letter-spacing: 0.3em; font-size: 14px; text-align: center; padding: 16px; }
+  .vr-carregando[hidden] { display: none; }
+  body.em-vr .controles { z-index: 45; }
+  body.em-vr .legenda { z-index: 45; bottom: 80px; }
 
   /* Trava: depois de 10 minutos em espera, só a senha libera. */
   .trava {
@@ -312,6 +329,20 @@
 </form>
 
 <div class="dica">ESPAÇO: FALAR · ESC: PARAR</div>
+
+<section class="vr" id="vr" hidden aria-label="Jarvis em realidade virtual">
+  <div class="vr-barra">
+    <span class="vr-titulo">J.A.R.V.I.S. · REALIDADE VIRTUAL</span>
+    <div class="vr-botoes">
+      <button type="button" id="vr-oculos" hidden>ÓCULOS VR</button>
+      <button type="button" id="vr-ar" hidden>NO MEU QUARTO (AR)</button>
+      <button type="button" id="vr-cardboard">CELULAR (CARDBOARD)</button>
+      <button type="button" id="vr-sair">SAIR</button>
+    </div>
+  </div>
+  <p class="vr-dica">Arraste para olhar · W A S D para andar · clique num holograma para trazê-lo ao centro · fale normalmente</p>
+  <p class="vr-carregando" id="vr-carregando" hidden></p>
+</section>
 
 <section class="trava" id="trava" hidden aria-label="Jarvis travado">
   <div class="trava-caixa" id="trava-caixa">
@@ -3160,6 +3191,7 @@ function agendarTrava() {
 }
 
 function travar() {
+  if (VR.ativo) fecharVR();
   travado = true;
   gravar("jarvis.travado", "1");
   clearTimeout(timerTrava);
@@ -3354,6 +3386,7 @@ atualizarBotoes();
 
 document.addEventListener("keydown", (e) => {
   if (travado) return;
+  if (e.key === "Escape" && VR.ativo) { fecharVR(); return; }
   if (e.key === "Escape") { fecharHolograma(); parar(); return; }
   const campo = document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
   if (e.code === "Space" && !campo) {
@@ -3503,6 +3536,16 @@ function comandoLocal(texto) {
   if (/^(?:pode\s+)?(?:se\s+)?(?:deslig\w*|dorm\w*|descans\w*)(?:\s+(?:agora|jarvis|o sistema|tudo|por (?:hoje|agora)))?$|modo\s+(?:de\s+)?espera|^(?:tchau|ate\s+(?:logo|mais|amanha)|boa\s+noite)(?:\s+jarvis)?$|^vai\s+dormir/.test(n)) {
     dormirDepois = true;
     return "Até logo, Pedro. Bata duas palmas quando precisar de mim.";
+  }
+
+  // realidade virtual
+  if (/(?:sai\w*|fech\w*|deslig\w*|tir\w*)\s+(?:d[aeo]\s+)?(?:realidade virtual|modo vr|\bvr\b|sala holografica)/.test(n)) {
+    fecharVR();
+    return "Saindo da sala holográfica.";
+  }
+  if (/realidade virtual|realidade aumentada|modo vr|\bvr\b|sala holografica|metaverso|entra\w*\s+no\s+holograma/.test(n)) {
+    const pedidoAR = /aumentada|\bar\b|meu quarto/.test(n);
+    return abrirVR().then((r) => r && pedidoAR ? r + ' Para ver no seu quarto, use o botão "NO MEU QUARTO" num celular Android ou num óculos com câmera.' : r);
   }
 
   // lista e desfile de hologramas
@@ -5688,6 +5731,7 @@ const FUNCOES = [
   "› Notas: anota… / lê minhas notas", "› Modo foco (25 min) · respiração guiada",
   "› Gera uma senha · bateria · fala mais devagar",
   "› Holograma do meu carro (sedã esportivo)",
+  "› REALIDADE VIRTUAL: entra na realidade virtual (PC, Cardboard, óculos VR e AR)",
   "› Compras: põe leite na lista de compras", "› Agenda: marca dentista amanhã às 15h",
   "› Jogo: vamos jogar adivinhação", "› Que horas são em Tóquio",
   "› Previsão da semana · que horas o sol se põe", "› IMC · divide 150 por 4",
@@ -6207,6 +6251,486 @@ function comandoExtra(t, n) {
   return "";
 }
 
+// ---------- Jarvis em realidade virtual ----------
+// Sala holográfica em 3D (Three.js, baixado só quando entra no VR). Três jeitos de usar:
+// no PC (arrastar para olhar, W A S D para andar), no celular num óculos tipo
+// Cardboard (tela dividida e o giroscópio) e em óculos de VR/AR de verdade (WebXR).
+const VR = { ativo: false };
+
+function vrCor(T) {
+  const [r, g, b] = TEMAS[tema][2];
+  return new T.Color(r / 255, g / 255, b / 255);
+}
+
+// Pinta um painel holográfico num canvas (vira textura na sala)
+function pintarPainel(ctx2, titulo, linhas, cor) {
+  const { width: w, height: h } = ctx2.canvas;
+  ctx2.clearRect(0, 0, w, h);
+  ctx2.fillStyle = "rgba(4, 18, 31, 0.55)";
+  ctx2.fillRect(0, 0, w, h);
+  ctx2.strokeStyle = cor;
+  ctx2.lineWidth = 3;
+  ctx2.beginPath();
+  ctx2.moveTo(0, 0); ctx2.lineTo(w - 28, 0); ctx2.lineTo(w, 28); ctx2.lineTo(w, h); ctx2.lineTo(28, h); ctx2.lineTo(0, h - 28); ctx2.closePath();
+  ctx2.stroke();
+  ctx2.fillStyle = cor;
+  ctx2.font = "bold 30px Rajdhani, Segoe UI, sans-serif";
+  ctx2.fillText(titulo, 26, 48);
+  ctx2.globalAlpha = 0.25;
+  for (let y = 0; y < h; y += 4) ctx2.fillRect(0, y, w, 1);
+  ctx2.globalAlpha = 1;
+  ctx2.fillStyle = "#e6f7ff";
+  ctx2.font = "26px Rajdhani, Segoe UI, sans-serif";
+  linhas.slice(0, 8).forEach((l, i) => {
+    const txt = l.length > 38 ? l.slice(0, 37) + "…" : l;
+    ctx2.fillText(txt, 26, 96 + i * 34);
+  });
+}
+
+async function abrirVR() {
+  if (VR.ativo) return "Já estamos na sala holográfica, Pedro.";
+  if (travado) return "";
+  VR.ativo = true;
+  const el = $("vr");
+  el.hidden = false;
+  document.body.classList.add("em-vr");
+  $("vr-carregando").hidden = false;
+  $("vr-carregando").textContent = "Carregando a sala holográfica…";
+  let T, StereoEffect;
+  try {
+    T = await import("three");
+    ({ StereoEffect } = await import("three/addons/effects/StereoEffect.js"));
+  } catch (e) {
+    $("vr-carregando").textContent = "Não consegui carregar o motor 3D. Na primeira vez ele precisa de internet.";
+    return "";
+  }
+  if (!VR.ativo) return "";
+  $("vr-carregando").hidden = true;
+
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.xr.enabled = true;
+  renderer.domElement.className = "vr-tela";
+  el.prepend(renderer.domElement);
+
+  const cena = new T.Scene();
+  const fundo = new T.Color(0x02060c);
+  cena.background = fundo;
+  cena.fog = new T.FogExp2(0x02060c, 0.055);
+  const camera = new T.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 200);
+  camera.position.set(0, 1.6, 0);
+  const corpo = new T.Group();
+  corpo.add(camera);
+  cena.add(corpo);
+  const aditivo = (opacidade = 0.9) => ({ color: vrCor(T), transparent: true, opacity: opacidade, blending: T.AdditiveBlending, depthWrite: false });
+
+  // chão, anéis e estrelas
+  const chao = new T.GridHelper(40, 80, vrCor(T), vrCor(T));
+  chao.material.transparent = true;
+  chao.material.opacity = 0.16;
+  cena.add(chao);
+  const decor = [chao];
+  for (const r of [1.4, 3.4, 5.5]) {
+    const anel = new T.Mesh(new T.RingGeometry(r - 0.012, r + 0.012, 120), new T.MeshBasicMaterial({ ...aditivo(0.4), side: T.DoubleSide }));
+    anel.rotation.x = -Math.PI / 2;
+    anel.position.y = 0.01;
+    cena.add(anel);
+    decor.push(anel);
+  }
+  const nEstrelas = 1400, posEstrelas = new Float32Array(nEstrelas * 3);
+  for (let i = 0; i < nEstrelas; i++) {
+    const a = Math.random() * Math.PI * 2, r = 8 + Math.random() * 24;
+    posEstrelas.set([Math.cos(a) * r, Math.random() * 18, Math.sin(a) * r], i * 3);
+  }
+  const geoEstrelas = new T.BufferGeometry();
+  geoEstrelas.setAttribute("position", new T.BufferAttribute(posEstrelas, 3));
+  const estrelas = new T.Points(geoEstrelas, new T.PointsMaterial({ ...aditivo(0.75), size: 0.07 }));
+  cena.add(estrelas);
+  decor.push(estrelas);
+
+  // reator no centro da sala
+  const reator = new T.Group();
+  reator.position.set(0, 0.95, -2.4);
+  cena.add(reator);
+  reator.add(new T.Mesh(new T.SphereGeometry(0.1, 24, 16), new T.MeshBasicMaterial({ color: 0xffffff })));
+  const glowCanvas = document.createElement("canvas");
+  glowCanvas.width = glowCanvas.height = 128;
+  const gctx = glowCanvas.getContext("2d");
+  const grad = gctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.25, "rgba(150,230,255,0.6)");
+  grad.addColorStop(1, "rgba(0,0,0,0)");
+  gctx.fillStyle = grad;
+  gctx.fillRect(0, 0, 128, 128);
+  const brilho = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(glowCanvas), color: vrCor(T), blending: T.AdditiveBlending, transparent: true, depthWrite: false }));
+  brilho.scale.set(1.1, 1.1, 1);
+  reator.add(brilho);
+  const aneisReator = [[0.2, 0.012, Math.PI * 2], [0.28, 0.02, Math.PI * 1.3], [0.38, 0.008, Math.PI * 2], [0.5, 0.025, Math.PI * 0.6], [0.62, 0.006, Math.PI * 2]].map(([r, tubo, arco], i) => {
+    const m = new T.Mesh(new T.TorusGeometry(r, tubo, 8, 120, arco), new T.MeshBasicMaterial(aditivo(0.85 - i * 0.1)));
+    reator.add(m);
+    return m;
+  });
+
+  // geometria de arame a partir das formas do Jarvis
+  const segmentosDe = (linhas) => {
+    const pos = [];
+    for (const l of linhas) for (let i = 1; i < l.length; i++) pos.push(...l[i - 1], ...l[i]);
+    return new Float32Array(pos);
+  };
+  const objetoDaForma = (chave, escala) => {
+    const f = FORMAS[chave];
+    const dados = { linhas: [], ...f.fazer() };
+    const g = new T.Group();
+    if (dados.linhas.length) {
+      const geo = new T.BufferGeometry();
+      geo.setAttribute("position", new T.BufferAttribute(segmentosDe(dados.linhas), 3));
+      g.add(new T.LineSegments(geo, new T.LineBasicMaterial(aditivo(0.9))));
+    }
+    if (dados.pontos) {
+      const geo = new T.BufferGeometry();
+      geo.setAttribute("position", new T.BufferAttribute(new Float32Array(dados.pontos.flat()), 3));
+      g.add(new T.Points(geo, new T.PointsMaterial({ ...aditivo(0.9), size: 0.03 })));
+    }
+    if (f.dinamico) {
+      const geo = new T.BufferGeometry();
+      geo.setAttribute("position", new T.BufferAttribute(new Float32Array(0), 3));
+      const anim = new T.LineSegments(geo, new T.LineBasicMaterial(aditivo(0.9)));
+      anim.userData.dinamico = f.dinamico;
+      g.add(anim);
+    }
+    g.scale.setScalar(escala);
+    return g;
+  };
+  const atualizarAnimadas = (g, t) => {
+    g.traverse((o) => {
+      if (!o.userData.dinamico) return;
+      o.geometry.setAttribute("position", new T.BufferAttribute(segmentosDe(o.userData.dinamico(t)), 3));
+    });
+  };
+  const descartar = (o) => o && o.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } });
+
+  // holograma do centro: segue o que estiver projetado no painel normal
+  const centro = new T.Group();
+  centro.position.set(0, 1.7, -2.4);
+  cena.add(centro);
+  let chaveCentro = null, objCentro = null;
+  const painelTexto = (titulo, linhas, w = 1.3, h = 0.8) => {
+    const c = document.createElement("canvas");
+    c.width = 640; c.height = 400;
+    pintarPainel(c.getContext("2d"), titulo, linhas, "#" + vrCor(T).getHexString());
+    const tex = new T.CanvasTexture(c);
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }));
+    m.userData.canvas = c;
+    m.userData.tex = tex;
+    return m;
+  };
+  const trocarCentro = () => {
+    const chave = holo ? (holo.chave || "texto:" + holo.nome + ":" + (holo.texto || []).join("|")) : null;
+    if (chave === chaveCentro) return;
+    chaveCentro = chave;
+    if (objCentro) { centro.remove(objCentro); descartar(objCentro); objCentro = null; }
+    if (!holo) return;
+    objCentro = holo.chave && FORMAS[holo.chave] ? objetoDaForma(holo.chave, 0.5) : painelTexto(holo.nome, holo.texto || [], 1.5, 0.95);
+    centro.add(objCentro);
+  };
+
+  // carrossel de hologramas em volta de você (10 por página)
+  const CHAVES = Object.keys(FORMAS);
+  const POR_PAGINA = 10;
+  let pagina = 0;
+  const carrossel = new T.Group();
+  cena.add(carrossel);
+  const alvos = [];
+  const etiqueta = (texto, largura = 0.9) => {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 96;
+    const x = c.getContext("2d");
+    x.fillStyle = "#" + vrCor(T).getHexString();
+    x.textAlign = "center";
+    // diminui a letra até o texto caber na etiqueta
+    let tamanho = 44;
+    do { x.font = `bold ${tamanho}px Rajdhani, Segoe UI, sans-serif`; tamanho -= 2; } while (x.measureText(texto).width > 496 && tamanho > 14);
+    x.fillText(texto, 256, 62);
+    const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }));
+    s.scale.set(largura, largura * 96 / 512, 1);
+    return s;
+  };
+  const montarCarrossel = () => {
+    while (carrossel.children.length) { const o = carrossel.children.pop(); descartar(o); }
+    alvos.length = 0;
+    const chaves = CHAVES.slice(pagina * POR_PAGINA, pagina * POR_PAGINA + POR_PAGINA);
+    chaves.forEach((chave, i) => {
+      // em arco pelas laterais e atrás, deixando a frente livre para o reator
+      const a = (72 + (i * 216) / (chaves.length - 1 || 1)) * (Math.PI / 180);
+      const item = new T.Group();
+      item.position.set(Math.sin(a) * 3.4, 1.45, -Math.cos(a) * 3.4);
+      item.lookAt(0, 1.45, 0);
+      const forma = objetoDaForma(chave, 0.24);
+      item.add(forma);
+      const nome = etiqueta(FORMAS[chave].nome, 0.95);
+      nome.position.y = -0.45;
+      item.add(nome);
+      const alvo = new T.Mesh(new T.SphereGeometry(0.38, 12, 8), new T.MeshBasicMaterial({ visible: false }));
+      alvo.userData = { tipo: "forma", chave, forma };
+      item.add(alvo);
+      alvos.push(alvo);
+      carrossel.add(item);
+    });
+    const total = Math.ceil(CHAVES.length / POR_PAGINA);
+    for (const [lado, texto, tipo] of [[-1, "◀ ANTERIORES", "anterior"], [1, "PRÓXIMOS ▶", "proximo"]]) {
+      const b = etiqueta(texto, 0.75);
+      b.position.set(lado * 1.7, 1.05, -1.85);
+      carrossel.add(b);
+      const alvo = new T.Mesh(new T.PlaneGeometry(0.75, 0.2), new T.MeshBasicMaterial({ visible: false }));
+      alvo.position.copy(b.position);
+      alvo.userData = { tipo };
+      carrossel.add(alvo);
+      alvos.push(alvo);
+    }
+    const info = etiqueta(`PÁGINA ${pagina + 1} DE ${total} · ${CHAVES.length} HOLOGRAMAS`, 1.0);
+    info.position.set(0, 2.32, -2.45);
+    carrossel.add(info);
+  };
+  montarCarrossel();
+
+  // painéis: relógio e status à esquerda, pendências e conversa à direita
+  const painelEsq = painelTexto("SISTEMA", []);
+  painelEsq.position.set(-1.75, 1.65, -1.9);
+  painelEsq.lookAt(0, 1.6, 0);
+  const painelDir = painelTexto("PENDÊNCIAS", []);
+  painelDir.position.set(1.75, 1.65, -1.9);
+  painelDir.lookAt(0, 1.6, 0);
+  const painelFala = painelTexto("JARVIS", [], 2.0, 0.55);
+  painelFala.position.set(0, 2.75, -2.6);
+  painelFala.lookAt(0, 1.6, 0);
+  cena.add(painelEsq, painelDir, painelFala);
+  const atualizarPaineis = () => {
+    const agora = new Date();
+    const cor = "#" + vrCor(T).getHexString();
+    pintarPainel(painelEsq.userData.canvas.getContext("2d"), "SISTEMA", [
+      agora.toLocaleTimeString("pt-BR"),
+      agora.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }),
+      "Cérebro: " + (cerebroOk ? "online (" + (modelo || "—") + ")" : "offline"),
+      "Estado: " + ($("estado").textContent || "").toLowerCase(),
+      "Lembretes: " + lembretes.length + " · Notas: " + notas.length,
+      "Memória: " + memoria.length + " fatos",
+    ], cor);
+    const abertas = tarefas.filter((t) => !t.feita).map((t) => "› " + t.texto);
+    pintarPainel(painelDir.userData.canvas.getContext("2d"), "PENDÊNCIAS", abertas.length ? abertas : ["Nada pendente."], cor);
+    const fala = ($("legenda").innerText || "").split("\n").filter(Boolean);
+    pintarPainel(painelFala.userData.canvas.getContext("2d"), "JARVIS", fala.length ? fala.slice(-3) : ["Fale normalmente, Pedro."], cor);
+    painelEsq.userData.tex.needsUpdate = painelDir.userData.tex.needsUpdate = painelFala.userData.tex.needsUpdate = true;
+  };
+  atualizarPaineis();
+  const relogioPaineis = setInterval(atualizarPaineis, 1000);
+
+  // mira para escolher olhando (óculos e Cardboard)
+  const mira = new T.Mesh(new T.RingGeometry(0.012, 0.02, 32), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthTest: false }));
+  mira.position.z = -1.2;
+  mira.renderOrder = 10;
+  camera.add(mira);
+  const carga = new T.Mesh(new T.RingGeometry(0.022, 0.03, 32, 1, 0, 0.0001), new T.MeshBasicMaterial({ color: vrCor(T), transparent: true, depthTest: false }));
+  carga.position.z = -1.2;
+  carga.renderOrder = 10;
+  camera.add(carga);
+
+  const escolher = (alvo) => {
+    if (!alvo) return;
+    const d = alvo.userData;
+    if (d.tipo === "forma") {
+      holo = null;
+      mostrarHolograma(d.chave);
+      legenda("", `Projetando ${FALA_FORMA[d.chave] || FORMAS[d.chave].nome.toLowerCase()}, Pedro.`);
+      contato();
+      bipe(1);
+    } else if (d.tipo === "proximo" || d.tipo === "anterior") {
+      const total = Math.ceil(CHAVES.length / POR_PAGINA);
+      pagina = (pagina + (d.tipo === "proximo" ? 1 : total - 1)) % total;
+      montarCarrossel();
+    }
+  };
+
+  // olhar com o mouse/dedo, andar com o teclado, clicar para escolher
+  const raio = new T.Raycaster();
+  let yaw = 0, pitch = 0, arrastando = null;
+  const tela = renderer.domElement;
+  const aoDescer = (e) => { arrastando = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; };
+  const aoMover = (e) => {
+    if (!arrastando || modoCardboard) return;
+    yaw += (e.clientX - arrastando.x) * 0.005;
+    pitch = Math.max(-1.3, Math.min(1.3, pitch + (e.clientY - arrastando.y) * 0.005));
+    arrastando.x = e.clientX; arrastando.y = e.clientY;
+  };
+  const aoSubir = (e) => {
+    const clique = arrastando && Math.hypot(e.clientX - arrastando.x0, e.clientY - arrastando.y0) < 6;
+    arrastando = null;
+    if (!clique) return;
+    const r = tela.getBoundingClientRect();
+    raio.setFromCamera(new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    const hit = raio.intersectObjects(alvos, false)[0];
+    if (hit) escolher(hit.object);
+  };
+  tela.addEventListener("pointerdown", aoDescer);
+  addEventListener("pointermove", aoMover);
+  addEventListener("pointerup", aoSubir);
+  const teclas = new Set();
+  const aoTeclar = (e) => { if (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return; teclas.add(e.key.toLowerCase()); };
+  const aoSoltar = (e) => teclas.delete(e.key.toLowerCase());
+  addEventListener("keydown", aoTeclar);
+  addEventListener("keyup", aoSoltar);
+  const aoRedimensionar = () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (estereo) estereo.setSize(innerWidth, innerHeight);
+  };
+  addEventListener("resize", aoRedimensionar);
+
+  // controles dos óculos: apontar e apertar o gatilho
+  const controles = [0, 1].map((i) => {
+    const c = renderer.xr.getController(i);
+    const geo = new T.BufferGeometry().setFromPoints([new T.Vector3(0, 0, 0), new T.Vector3(0, 0, -4)]);
+    c.add(new T.Line(geo, new T.LineBasicMaterial(aditivo(0.7))));
+    c.addEventListener("select", () => {
+      const m = new T.Matrix4().extractRotation(c.matrixWorld);
+      raio.ray.origin.setFromMatrixPosition(c.matrixWorld);
+      raio.ray.direction.set(0, 0, -1).applyMatrix4(m);
+      escolher(raio.intersectObjects(alvos, false)[0]?.object);
+    });
+    corpo.add(c);
+    return c;
+  });
+
+  // Cardboard: tela dividida para os dois olhos + giroscópio do celular
+  let modoCardboard = false, estereo = null, orientacao = null;
+  const q1 = new T.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), eixoZ = new T.Vector3(0, 0, 1), euler = new T.Euler(), q0 = new T.Quaternion();
+  const aoGirar = (e) => { if (e.alpha != null) orientacao = e; };
+  const ligarCardboard = async () => {
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function") {
+      try { await DeviceOrientationEvent.requestPermission(); } catch (err) { /* iPhone sem permissão */ }
+    }
+    modoCardboard = !modoCardboard;
+    $("vr-cardboard").textContent = modoCardboard ? "TELA NORMAL" : "CELULAR (CARDBOARD)";
+    if (modoCardboard) {
+      estereo = new StereoEffect(renderer);
+      estereo.setSize(innerWidth, innerHeight);
+      addEventListener("deviceorientation", aoGirar);
+      try { await el.requestFullscreen(); await screen.orientation.lock("landscape"); } catch (err) { /* nem todo celular deixa */ }
+    } else {
+      estereo = null;
+      orientacao = null;
+      removeEventListener("deviceorientation", aoGirar);
+      camera.quaternion.identity();
+      renderer.setSize(innerWidth, innerHeight);
+    }
+  };
+  $("vr-cardboard").onclick = ligarCardboard;
+
+  // óculos de VR e realidade aumentada (WebXR)
+  let sessao = null;
+  const entrarXR = async (tipo) => {
+    try {
+      const opcoes = tipo === "immersive-ar" ? { optionalFeatures: ["local-floor", "dom-overlay"], domOverlay: { root: el } } : { optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"] };
+      sessao = await navigator.xr.requestSession(tipo, opcoes);
+      renderer.xr.setReferenceSpaceType("local-floor");
+      await renderer.xr.setSession(sessao);
+      if (tipo === "immersive-ar") { cena.background = null; cena.fog = null; decor.forEach((o) => { o.visible = false; }); }
+      sessao.addEventListener("end", () => { sessao = null; cena.background = fundo; cena.fog = new T.FogExp2(0x02060c, 0.055); decor.forEach((o) => { o.visible = true; }); });
+    } catch (err) {
+      legenda("", "", "Não consegui abrir o modo " + (tipo === "immersive-ar" ? "AR" : "VR") + " neste aparelho: " + escapar(err.message || err));
+    }
+  };
+  if (navigator.xr) {
+    navigator.xr.isSessionSupported("immersive-vr").then((ok) => { $("vr-oculos").hidden = !ok; }).catch(() => {});
+    navigator.xr.isSessionSupported("immersive-ar").then((ok) => { $("vr-ar").hidden = !ok; }).catch(() => {});
+  }
+  $("vr-oculos").onclick = () => entrarXR("immersive-vr");
+  $("vr-ar").onclick = () => entrarXR("immersive-ar");
+
+  // laço de desenho
+  const relogio3d = new T.Clock();
+  let alvoOlhado = null, olhandoDesde = 0;
+  renderer.setAnimationLoop((tempo) => {
+    const dt = Math.min(0.05, relogio3d.getDelta());
+    const t = tempo || performance.now();
+    trocarCentro();
+    // anéis do reator, mais rápidos enquanto ele pensa ou fala
+    const ritmo = estado === "thinking" ? 3 : estado === "speaking" ? 2 : 1;
+    aneisReator.forEach((m, i) => { m.rotation.z += dt * (0.3 + i * 0.25) * (i % 2 ? -1 : 1) * ritmo; m.rotation.x = Math.sin(t / 2000 + i) * 0.3; });
+    const pulso = 1 + (estado === "speaking" ? nivel * 0.6 : estado === "listening" ? Math.min(0.6, micNivel * 6) : 0.08 * Math.sin(t / 700));
+    brilho.scale.set(1.1 * pulso, 1.1 * pulso, 1);
+    estrelas.rotation.y += dt * 0.01;
+    if (objCentro) { objCentro.rotation.y += dt * 0.5; atualizarAnimadas(objCentro, t); }
+    carrossel.children.forEach((item) => { if (item.children[0] && item.children[0].isGroup) { item.children[0].rotation.y += dt * 0.6; atualizarAnimadas(item.children[0], t); } });
+
+    if (!renderer.xr.isPresenting) {
+      if (modoCardboard && orientacao) {
+        euler.set(T.MathUtils.degToRad(orientacao.beta), T.MathUtils.degToRad(orientacao.alpha), -T.MathUtils.degToRad(orientacao.gamma), "YXZ");
+        camera.quaternion.setFromEuler(euler).multiply(q1).multiply(q0.setFromAxisAngle(eixoZ, -T.MathUtils.degToRad((screen.orientation && screen.orientation.angle) || 0)));
+      } else if (!modoCardboard) {
+        corpo.rotation.y = yaw;
+        camera.rotation.set(pitch, 0, 0);
+      }
+      // andar com W A S D ou as setas
+      const frente = (teclas.has("w") || teclas.has("arrowup") ? 1 : 0) - (teclas.has("s") || teclas.has("arrowdown") ? 1 : 0);
+      const lado = (teclas.has("d") || teclas.has("arrowright") ? 1 : 0) - (teclas.has("a") || teclas.has("arrowleft") ? 1 : 0);
+      if (frente || lado) {
+        const v = 2.2 * dt;
+        corpo.position.x += (-Math.sin(corpo.rotation.y) * frente + Math.cos(corpo.rotation.y) * lado) * v;
+        corpo.position.z += (-Math.cos(corpo.rotation.y) * frente - Math.sin(corpo.rotation.y) * lado) * v;
+      }
+    }
+
+    // escolher olhando por 1,5 s (óculos ou Cardboard)
+    if (renderer.xr.isPresenting || modoCardboard) {
+      raio.setFromCamera(new T.Vector2(0, 0), renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
+      const hit = raio.intersectObjects(alvos, false)[0];
+      const alvo = hit ? hit.object : null;
+      if (alvo !== alvoOlhado) { alvoOlhado = alvo; olhandoDesde = t; }
+      const frac = alvo ? Math.min(1, (t - olhandoDesde) / 1500) : 0;
+      carga.geometry.dispose();
+      carga.geometry = new T.RingGeometry(0.022, 0.03, 32, 1, Math.PI / 2, Math.max(0.0001, frac * Math.PI * 2));
+      if (frac >= 1) { escolher(alvo); olhandoDesde = t + 1e9; }
+      mira.visible = carga.visible = true;
+    } else {
+      mira.visible = carga.visible = false;
+    }
+
+    if (estereo && !renderer.xr.isPresenting) estereo.render(cena, camera);
+    else renderer.render(cena, camera);
+  });
+
+  VR.fechar = () => {
+    renderer.setAnimationLoop(null);
+    if (sessao) sessao.end().catch(() => {});
+    clearInterval(relogioPaineis);
+    removeEventListener("pointermove", aoMover);
+    removeEventListener("pointerup", aoSubir);
+    removeEventListener("keydown", aoTeclar);
+    removeEventListener("keyup", aoSoltar);
+    removeEventListener("resize", aoRedimensionar);
+    removeEventListener("deviceorientation", aoGirar);
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    descartar(cena);
+    renderer.dispose();
+    renderer.domElement.remove();
+  };
+  VR.cena = cena; VR.camera = camera; VR.alvos = alvos; VR.escolher = escolher; VR.pagina = () => pagina;
+  return "Bem-vindo à sala holográfica, Pedro. Arraste para olhar em volta e clique num holograma para trazê-lo ao centro.";
+}
+
+function fecharVR() {
+  if (!VR.ativo) return;
+  VR.ativo = false;
+  if (VR.fechar) VR.fechar();
+  VR.fechar = null;
+  $("vr").hidden = true;
+  document.body.classList.remove("em-vr");
+}
+
+$("vr-sair").addEventListener("click", fecharVR);
+
 // ---------- calendário ----------
 
 function calendario() {
@@ -6253,6 +6777,7 @@ const COMANDOS = [
   ["TIKTOK", "Abre o TikTok"],
   ["TEMPO", "Como está o tempo?"],
   ["FUNÇÕES", "O que você sabe fazer?"],
+  ["REALIDADE VIRTUAL", "Entra na realidade virtual"],
 ];
 for (const [rotulo, pedido] of COMANDOS) {
   const b = document.createElement("button");
